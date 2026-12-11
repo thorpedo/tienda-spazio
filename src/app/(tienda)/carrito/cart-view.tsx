@@ -1,0 +1,74 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { useCart } from "@/components/cart";
+import { euros, FREE_SHIPPING_FROM_CENTS, SHIPPING_CENTS } from "@/lib/format";
+import { placeOrder, type CheckoutState } from "./actions";
+
+export function CartView({ email }: { email: string }) {
+  const { lines, setQty } = useCart();
+  const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrder, {});
+  const subtotal = lines.reduce((s, l) => s + l.priceCents * l.quantity, 0);
+  const shipping = subtotal >= FREE_SHIPPING_FROM_CENTS ? 0 : SHIPPING_CENTS;
+
+  if (!lines.length) {
+    return (
+      <div className="py-20 text-center text-sm">
+        <p className="mb-4 text-stone-500">Tu carrito está vacío.</p>
+        <Link href="/" className="underline">Seguir comprando</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-12 md:grid-cols-5">
+      <section className="md:col-span-3">
+        <h1 className="h1 mb-6">Carrito</h1>
+        <ul className="divide-y divide-line border-y border-line">
+          {lines.map((l) => (
+            <li key={l.variantId} className="flex gap-4 py-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {l.image ? <img src={l.image} alt="" className="h-24 w-20 object-cover" /> : <div className="h-24 w-20 bg-mist" />}
+              <div className="flex-1 text-sm">
+                <Link href={`/producto/${l.slug}`} className="hover:underline">{l.productName}</Link>
+                <p className="text-stone-500">{l.options}</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <button className="btn-ghost px-2 py-0.5" onClick={() => setQty(l.variantId, l.quantity - 1)}>−</button>
+                  <span>{l.quantity}</span>
+                  <button className="btn-ghost px-2 py-0.5" onClick={() => setQty(l.variantId, l.quantity + 1)}>+</button>
+                  <button className="ml-4 text-xs text-stone-500 underline" onClick={() => setQty(l.variantId, 0)}>Quitar</button>
+                </div>
+              </div>
+              <p className="text-sm">{euros(l.priceCents * l.quantity)}</p>
+            </li>
+          ))}
+        </ul>
+        <dl className="mt-4 grid grid-cols-2 gap-1 text-sm">
+          <dt className="text-stone-500">Subtotal</dt><dd className="text-right">{euros(subtotal)}</dd>
+          <dt className="text-stone-500">Envío</dt><dd className="text-right">{shipping ? euros(shipping) : "Gratis"}</dd>
+          <dt className="font-medium">Total (IVA incl.)</dt><dd className="text-right font-medium">{euros(subtotal + shipping)}</dd>
+        </dl>
+        {shipping > 0 && <p className="mt-2 text-xs text-stone-500">Envío gratis a partir de {euros(FREE_SHIPPING_FROM_CENTS)}.</p>}
+      </section>
+
+      <form action={action} className="space-y-3 md:col-span-2">
+        <h2 className="h2">Datos de envío</h2>
+        <input type="hidden" name="cart" value={JSON.stringify(lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })))} />
+        <input className="input" name="email" type="email" placeholder="Email" defaultValue={email} required />
+        <input className="input" name="name" placeholder="Nombre y apellidos" required />
+        <input className="input" name="line1" placeholder="Dirección" required />
+        <input className="input" name="line2" placeholder="Piso, puerta… (opcional)" />
+        <div className="grid grid-cols-2 gap-3">
+          <input className="input" name="postal_code" placeholder="Código postal" required />
+          <input className="input" name="city" placeholder="Ciudad" required />
+        </div>
+        <input className="input" name="province" placeholder="Provincia" />
+        <input className="input" name="phone" placeholder="Teléfono" />
+        {state.error && <p className="text-sm text-red-700">{state.error}</p>}
+        <button className="btn w-full py-3" disabled={pending}>{pending ? "Enviando…" : "Hacer pedido"}</button>
+        {!email && <p className="text-xs text-stone-500"><Link href="/login?next=/carrito" className="underline">Entra o crea una cuenta</Link> para seguir tus pedidos y pedir devoluciones.</p>}
+      </form>
+    </div>
+  );
+}
