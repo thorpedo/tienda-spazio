@@ -75,13 +75,19 @@ export async function saveFiscalData(fd: FormData) {
   const tax_id = String(fd.get("tax_id") ?? "").toUpperCase().replace(/[\s-]/g, "") || null;
   const fiscal_address = String(fd.get("fiscal_address") ?? "").trim() || null;
   const invoice_series = String(fd.get("invoice_series") ?? "").trim().toUpperCase() || "FS";
+  const contact_email = String(fd.get("contact_email") ?? "").trim().toLowerCase() || null;
+  const contact_phone = String(fd.get("contact_phone") ?? "").trim() || null;
+  const holder_type = fd.get("holder_type") === "autonomo" ? "autonomo" : "sociedad";
+  const registry_info = holder_type === "sociedad" ? String(fd.get("registry_info") ?? "").trim() || null : null;
+  const jurisdiction_city = String(fd.get("jurisdiction_city") ?? "").trim() || null;
   if (tax_id && !validSpanishTaxId(tax_id)) back(PATH, { error: "El NIF no es válido. Revisa números y letra." });
+  if (contact_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact_email)) back(PATH, { error: "El email de contacto no es válido" });
   if (!/^[A-Z0-9]{1,6}$/.test(invoice_series)) back(PATH, { error: "La serie solo puede tener letras y números (máx. 6)" });
 
   const supabase = await createClient();
   const { error } = await supabase
     .from("store_settings")
-    .update({ legal_name, tax_id, fiscal_address, invoice_series })
+    .update({ legal_name, tax_id, fiscal_address, invoice_series, contact_email, contact_phone, holder_type, registry_info, jurisdiction_city })
     .eq("id", true);
   if (error) back(PATH, { error: error.message });
   revalidatePath("/", "layout");

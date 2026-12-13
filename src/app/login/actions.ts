@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { back } from "@/lib/flash";
 import { siteUrl } from "@/lib/site-url";
+import { authPasswordMessage, passwordError } from "@/lib/password";
 
 function safeNext(v: FormDataEntryValue | null) {
   const s = String(v ?? "");
@@ -23,12 +24,13 @@ export async function signIn(formData: FormData) {
 
 export async function signUp(formData: FormData) {
   const next = safeNext(formData.get("next"));
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const weak = passwordError(password);
+  if (weak) back(`/login?next=${encodeURIComponent(next)}`, { error: weak });
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email: String(formData.get("email")),
-    password: String(formData.get("password")),
-  });
-  if (error) back(`/login?next=${encodeURIComponent(next)}`, { error: error.message });
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) back(`/login?next=${encodeURIComponent(next)}`, { error: authPasswordMessage(error) });
   if (!data.session) {
     back("/login", { ok: "Te hemos enviado un email para confirmar la cuenta." });
   }
@@ -61,15 +63,13 @@ export async function requestPasswordReset(formData: FormData) {
 export async function updatePassword(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
-  if (password.length < 8) back("/nueva-contrasena", { error: "La contraseña debe tener al menos 8 caracteres" });
+  const weak = passwordError(password);
+  if (weak) back("/nueva-contrasena", { error: weak });
   if (password !== confirm) back("/nueva-contrasena", { error: "Las contraseñas no coinciden" });
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) back("/recuperar", { error: "El enlace no es válido o ha caducado. Pide uno nuevo." });
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) {
-    const msg = error.code === "same_password" ? "La nueva contraseña debe ser distinta de la anterior" : error.message;
-    back("/nueva-contrasena", { error: msg });
-  }
+  if (error) back("/nueva-contrasena", { error: authPasswordMessage(error) });
   back("/cuenta", { ok: "Contraseña cambiada" });
 }

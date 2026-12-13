@@ -3,7 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
 import { fecha } from "@/lib/format";
-import { addMember, removeMember } from "./actions";
+import { addMember, createMember, removeMember } from "./actions";
+import { NewPasswordInput } from "@/components/password-rules";
 
 export const metadata = { title: "Equipo" };
 
@@ -38,7 +39,29 @@ export default async function TeamPage({ searchParams }: { searchParams: SP }) {
           </tbody>
         </table>
       </div>
+      <form action={createMember} className="card mb-6 space-y-4">
+        <div>
+          <h2 className="font-medium">Crear usuario nuevo</h2>
+          <p className="text-xs text-stone-500">La cuenta queda confirmada y con acceso al backoffice. Comparte la contraseña por un canal seguro; luego puede cambiarla desde «¿Olvidaste tu contraseña?».</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="new-email">Email</label>
+            <input className="input" id="new-email" name="email" type="email" required autoComplete="off" />
+          </div>
+          <div>
+            <label className="label" htmlFor="new-role">Rol</label>
+            <select className="input" id="new-role" name="role" defaultValue="admin"><option value="admin">Administrador</option><option value="staff">Equipo</option></select>
+          </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="new-password">Contraseña provisional</label>
+          <NewPasswordInput id="new-password" name="password" required autoComplete="new-password" />
+        </div>
+        <button className="btn">Crear usuario</button>
+      </form>
       <form action={addMember} className="card flex flex-wrap items-end gap-2">
+        <div className="w-full"><h2 className="font-medium">Dar acceso a una cuenta existente</h2></div>
         <div className="flex-1"><span className="label">Email (ya registrado en la tienda)</span><input className="input" name="email" type="email" required /></div>
         <div>
           <span className="label">Rol</span>

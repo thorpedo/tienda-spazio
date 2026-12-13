@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { back } from "@/lib/flash";
+import { authPasswordMessage, passwordError } from "@/lib/password";
 
 export async function addMember(fd: FormData) {
   await requireAdmin();
@@ -20,6 +21,40 @@ export async function addMember(fd: FormData) {
   const { error: e2 } = await supabase.from("user_roles").upsert({ user_id: user.id, role });
   if (e2) back("/admin/equipo", { error: e2.message });
   back("/admin/equipo", { ok: `${email} añadido como ${role === "admin" ? "administrador" : "equipo"}` });
+}
+
+/**
+ * Crea una cuenta nueva (ya confirmada, sin correo de verificación) y le da acceso al backoffice.
+ * La contraseña es provisional: quien la reciba puede cambiarla con "¿Olvidaste tu contraseña?".
+ */
+export async function createMember(fd: FormData) {
+  await requireAdmin();
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const password = String(fd.get("password") ?? "");
+  const role = fd.get("role") === "admin" ? "admin" : "staff";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) back("/admin/equipo", { error: "Escribe un email válido" });
+  const weak = passwordError(password);
+  if (weak) back("/admin/equipo", { error: weak });
+
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error) {
+    const msg = authPasswordMessage(error);
+    back("/admin/equipo", {
+      error: msg === "Ya existe una cuenta con ese email" ? `${msg}. Usa "Dar acceso a una cuenta existente".` : msg,
+    });
+  }
+
+  const supabase = await createClient();
+  const { error: e2 } = await supabase.from("user_roles").insert({ user_id: data.user.id, role });
+  if (e2) {
+    // Sin rol la cuenta no sirve para lo que se pidió: la borramos para poder reintentar.
+    await admin.auth.admin.deleteUser(data.user.id);
+    back("/admin/equipo", { error: e2.message });
+  }
+  back("/admin/equipo", {
+    ok: `Cuenta ${email} creada como ${role === "admin" ? "administrador" : "equipo"}. Pásale la contraseña por un canal seguro.`,
+  });
 }
 
 export async function removeMember(userId: string) {

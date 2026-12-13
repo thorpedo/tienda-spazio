@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">;
+type Props = Omit<React.ComponentProps<"input">, "type">;
 
 /** Campo de contraseña con botón de ojo para mostrar u ocultar lo escrito. */
 export function PasswordInput({ className = "input", ...props }: Props) {

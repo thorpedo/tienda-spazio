@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { updatePassword } from "../login/actions";
 import { Flash, type SP } from "@/components/flash";
 import { PasswordInput } from "@/components/password-input";
+import { NewPasswordInput } from "@/components/password-rules";
 import { getStoreSettings } from "@/lib/settings";
 import { getUser } from "@/lib/auth";
 import { Logo } from "@/components/logo";
@@ -20,12 +21,12 @@ export default async function NewPasswordPage({ searchParams }: { searchParams: 
         <Logo settings={settings} className="h-10" />
       </Link>
       <h1 className="h1 mb-2">Nueva contraseña</h1>
-      <p className="mb-6 text-sm text-stone-500">Para {user.email}. Mínimo 8 caracteres.</p>
+      <p className="mb-6 text-sm text-stone-500">Para {user.email}.</p>
       <Flash ok={sp.ok} error={sp.error} />
       <form action={updatePassword} className="space-y-4">
         <div>
           <label className="label" htmlFor="password">Contraseña nueva</label>
-          <PasswordInput id="password" name="password" required minLength={8} autoComplete="new-password" />
+          <NewPasswordInput id="password" name="password" required autoComplete="new-password" />
         </div>
         <div>
           <label className="label" htmlFor="confirm">Repite la contraseña</label>

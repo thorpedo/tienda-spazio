@@ -84,6 +84,32 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
             <textarea className="input" name="fiscal_address" rows={2} defaultValue={settings.fiscalAddress ?? ""} placeholder="Calle, número, código postal y ciudad" />
           </div>
           <div>
+            <span className="label">Tipo de titular</span>
+            <select className="input" name="holder_type" defaultValue={settings.holderType}>
+              <option value="sociedad">Sociedad (S.L., S.A.…)</option>
+              <option value="autonomo">Autónomo</option>
+            </select>
+          </div>
+          <div>
+            <span className="label">Ciudad de los juzgados</span>
+            <input className="input" name="jurisdiction_city" defaultValue={settings.jurisdictionCity ?? ""} placeholder="Madrid" />
+          </div>
+          <div className="md:col-span-2">
+            <span className="label">Datos del Registro Mercantil (solo sociedades)</span>
+            <input className="input" name="registry_info" defaultValue={settings.registryInfo ?? ""} placeholder="Registro Mercantil de Madrid, tomo 1234, folio 56, hoja M-78901" />
+          </div>
+          <div>
+            <span className="label">Email de contacto</span>
+            <input className="input" type="email" name="contact_email" defaultValue={settings.contactEmail ?? ""} placeholder="hola@spazioenblanco.com" />
+          </div>
+          <div>
+            <span className="label">Teléfono (opcional)</span>
+            <input className="input" type="tel" name="contact_phone" defaultValue={settings.contactPhone ?? ""} />
+          </div>
+          <p className="text-xs text-stone-500 md:col-span-2">
+            Titular, NIF, dirección, contacto, registro y juzgados aparecen en el <a href="/aviso-legal" className="underline" target="_blank">aviso legal</a>.
+          </p>
+          <div>
             <span className="label">Serie de facturas</span>
             <input className="input uppercase" name="invoice_series" defaultValue={settings.invoiceSeries} maxLength={6} />
             <p className="mt-1 text-xs text-stone-500">Numeración: {settings.invoiceSeries}-{new Date().getFullYear()}-00001, 00002…</p>
