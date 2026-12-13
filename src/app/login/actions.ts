@@ -6,10 +6,17 @@ import { back } from "@/lib/flash";
 import { siteUrl } from "@/lib/site-url";
 import { safePath } from "@/lib/safe-path";
 import { logLogin, loginBlocked } from "@/lib/login-log";
+import { captchaToken } from "@/lib/turnstile";
 import { authPasswordMessage, passwordError } from "@/lib/password";
 
 function safeNext(v: FormDataEntryValue | null) {
   return safePath(v, "/cuenta");
+}
+
+const CAPTCHA_MSG = "No hemos podido comprobar que no eres un robot. Recarga la página y vuelve a intentarlo.";
+
+function isCaptchaError(error: { code?: string; message: string }) {
+  return error.code === "captcha_failed" || /captcha/i.test(error.message);
 }
 
 export async function signIn(formData: FormData) {
@@ -22,9 +29,13 @@ export async function signIn(formData: FormData) {
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password: String(formData.get("password")),
+    options: { captchaToken: captchaToken(formData) },
   });
   await logLogin(error ? "login_failed" : "login", email, data.user?.id);
-  if (error) back(`/login?next=${encodeURIComponent(next)}`, { error: "Email o contraseña incorrectos" });
+  if (error) {
+    const msg = isCaptchaError(error) ? CAPTCHA_MSG : "Email o contraseña incorrectos";
+    back(`/login?next=${encodeURIComponent(next)}`, { error: msg });
+  }
   redirect(next);
 }
 
@@ -35,8 +46,8 @@ export async function signUp(formData: FormData) {
   const weak = passwordError(password);
   if (weak) back(`/login?next=${encodeURIComponent(next)}`, { error: weak });
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error) back(`/login?next=${encodeURIComponent(next)}`, { error: authPasswordMessage(error) });
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { captchaToken: captchaToken(formData) } });
+  if (error) back(`/login?next=${encodeURIComponent(next)}`, { error: isCaptchaError(error) ? CAPTCHA_MSG : authPasswordMessage(error) });
   await logLogin("signup", email, data.user?.id);
   if (!data.session) {
     back("/login", { ok: "Te hemos enviado un email para confirmar la cuenta." });
@@ -59,7 +70,9 @@ export async function requestPasswordReset(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${await siteUrl()}/auth/confirm?next=/nueva-contrasena`,
+    captchaToken: captchaToken(formData),
   });
+  if (error && isCaptchaError(error)) back("/recuperar", { error: CAPTCHA_MSG });
   await logLogin("password_reset_request", email);
   // Solo mostramos el error si es de límite de envíos; nunca revelamos si el email existe.
   if (error && error.status === 429) {

@@ -6,6 +6,7 @@ import { signIn, signUp } from "./actions";
 import { PasswordInput } from "@/components/password-input";
 import { PasswordChecklist } from "@/components/password-rules";
 import { passwordError } from "@/lib/password";
+import { Captcha } from "@/components/captcha";
 
 /**
  * Un mismo formulario para entrar y para crear cuenta. Las reglas de contraseña solo
@@ -51,6 +52,7 @@ export function LoginForm({ next }: { next: string }) {
           <Link href="/recuperar" className="text-stone-500 underline hover:text-ink">¿Olvidaste tu contraseña?</Link>
         </p>
       </div>
+      <Captcha />
       <div className="flex gap-3 pt-2">
         <button className="btn flex-1" formAction={signIn}>Entrar</button>
         <button

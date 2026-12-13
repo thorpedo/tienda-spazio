@@ -3,6 +3,7 @@ import { requestPasswordReset } from "../login/actions";
 import { Flash, type SP } from "@/components/flash";
 import { getStoreSettings } from "@/lib/settings";
 import { Logo } from "@/components/logo";
+import { Captcha } from "@/components/captcha";
 
 export const metadata = { title: "Recuperar contraseña" };
 
@@ -24,6 +25,7 @@ export default async function RecoverPage({ searchParams }: { searchParams: SP }
           <label className="label" htmlFor="email">Email</label>
           <input className="input" id="email" name="email" type="email" required autoComplete="email" />
         </div>
+        <Captcha />
         <button className="btn w-full">Enviar enlace</button>
       </form>
       <p className="mt-6 text-center text-xs">
