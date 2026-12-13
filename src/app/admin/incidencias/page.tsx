@@ -1,3 +1,4 @@
+import { requireStaff } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
@@ -10,6 +11,7 @@ export const metadata = { title: "Incidencias" };
 const PRIORITY_ORDER = { urgent: 0, high: 1, normal: 2, low: 3 } as Record<string, number>;
 
 export default async function IncidentsPage({ searchParams }: { searchParams: SP }) {
+  await requireStaff(); // defensa en profundidad: además del layout y de RLS
   const sp = await searchParams;
   const estado = typeof sp.estado === "string" ? sp.estado : "";
   const supabase = await createClient();

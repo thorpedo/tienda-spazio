@@ -1,3 +1,4 @@
+import { requireStaff } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
@@ -8,6 +9,7 @@ import { createCategory } from "./actions";
 export const metadata = { title: "Productos" };
 
 export default async function ProductsPage({ searchParams }: { searchParams: SP }) {
+  await requireStaff(); // defensa en profundidad: además del layout y de RLS
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q : "";
   const estado = typeof sp.estado === "string" ? sp.estado : "";

@@ -18,7 +18,7 @@ export async function uploadLogo(fd: FormData) {
 
   const supabase = await createClient();
   const { data: current } = await supabase.from("store_settings").select("logo_path").single();
-  const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+  const ext = ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg" } as Record<string, string>)[file.type];
   // Nombre nuevo en cada subida para que el navegador no muestre el logo antiguo en caché
   const path = `logo-${Date.now()}.${ext}`;
   const { error } = await supabase.storage.from("branding").upload(path, file, { contentType: file.type });

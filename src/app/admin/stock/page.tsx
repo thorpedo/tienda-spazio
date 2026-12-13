@@ -1,3 +1,4 @@
+import { requireStaff } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
@@ -7,6 +8,7 @@ import { addMovement } from "./actions";
 export const metadata = { title: "Stock" };
 
 export default async function StockPage({ searchParams }: { searchParams: SP }) {
+  await requireStaff(); // defensa en profundidad: además del layout y de RLS
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q : "";
   const bajo = sp.bajo === "1";
@@ -14,7 +16,9 @@ export default async function StockPage({ searchParams }: { searchParams: SP }) 
   const supabase = await createClient();
 
   let inv = supabase.from("inventory_overview").select("*").order("product_name").order("sku");
-  if (q) inv = inv.or(`product_name.ilike.%${q}%,sku.ilike.%${q}%`);
+  // Quitamos los caracteres con significado en los filtros de PostgREST (, ( ) * %)
+  const term = q.replace(/[,()*%\\]/g, " ").trim();
+  if (term) inv = inv.or(`product_name.ilike.%${term}%,sku.ilike.%${term}%`);
   if (bajo) inv = inv.eq("low_stock", true);
 
   const [{ data: rows }, { data: moves }] = await Promise.all([

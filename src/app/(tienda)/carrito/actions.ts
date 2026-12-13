@@ -1,11 +1,39 @@
 "use server";
 
+import { createHash } from "node:crypto";
+import { clientIp } from "@/lib/client-ip";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FREE_SHIPPING_FROM_CENTS, SHIPPING_CENTS } from "@/lib/format";
 
 export type CheckoutState = { error?: string };
+
+const MAX_LINES = 20;
+const MAX_QTY_PER_VARIANT = 10;
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Texto del formulario recortado y con longitud máxima. */
+function field(fd: FormData, name: string, max: number) {
+  return String(fd.get(name) ?? "").trim().slice(0, max);
+}
+
+function hash(value: string) {
+  return createHash("sha256").update(value).digest("hex").slice(0, 32);
+}
+
+/** Máx. 5 pedidos cada 15 min por IP y 5 por hora por email. */
+async function withinRateLimit(db: ReturnType<typeof createAdminClient>, email: string) {
+  const ip = (await clientIp()) || "desconocida";
+  const checks = [
+    db.rpc("rate_limit_hit", { p_bucket: `checkout:ip:${hash(ip)}`, p_max: 5, p_window_seconds: 15 * 60 }),
+    db.rpc("rate_limit_hit", { p_bucket: `checkout:email:${hash(email)}`, p_max: 5, p_window_seconds: 60 * 60 }),
+  ];
+  const results = await Promise.all(checks);
+  // Si la función aún no existe (migración sin aplicar) no bloqueamos la venta.
+  return results.every((r) => r.error || r.data !== false);
+}
 
 /**
  * Crea el pedido en estado "pendiente de pago". Los precios y el stock se
@@ -16,31 +44,49 @@ export type CheckoutState = { error?: string };
  * y redirige a ella; su webhook llamará a mark_order_paid (que descuenta stock).
  */
 export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<CheckoutState> {
-  let lines: { variantId: string; quantity: number }[];
+  let raw: unknown;
   try {
-    lines = JSON.parse(String(fd.get("cart") ?? "[]"));
+    raw = JSON.parse(String(fd.get("cart") ?? "[]"));
   } catch {
     return { error: "Carrito no válido" };
   }
-  lines = lines.filter((l) => typeof l.variantId === "string" && Number.isInteger(l.quantity) && l.quantity > 0);
-  if (!lines.length) return { error: "El carrito está vacío" };
+  if (!Array.isArray(raw) || raw.length > MAX_LINES) return { error: "Carrito no válido" };
 
-  const email = String(fd.get("email") ?? "").trim();
+  // Agrupa por variante (una misma variante repetida no puede saltarse el control de stock)
+  const qty = new Map<string, number>();
+  for (const l of raw as { variantId?: unknown; quantity?: unknown }[]) {
+    if (typeof l?.variantId !== "string" || !UUID_RE.test(l.variantId)) continue;
+    if (!Number.isInteger(l.quantity) || (l.quantity as number) <= 0) continue;
+    qty.set(l.variantId, (qty.get(l.variantId) ?? 0) + (l.quantity as number));
+  }
+  if (!qty.size) return { error: "El carrito está vacío" };
+  for (const q of qty.values()) {
+    if (q > MAX_QTY_PER_VARIANT) return { error: `Máximo ${MAX_QTY_PER_VARIANT} unidades por artículo. Para pedidos grandes, escríbenos.` };
+  }
+  const lines = [...qty].map(([variantId, quantity]) => ({ variantId, quantity }));
+
+  const email = field(fd, "email", 254).toLowerCase();
   const address = {
-    name: String(fd.get("name") ?? "").trim(),
-    line1: String(fd.get("line1") ?? "").trim(),
-    line2: String(fd.get("line2") ?? "").trim(),
-    postal_code: String(fd.get("postal_code") ?? "").trim(),
-    city: String(fd.get("city") ?? "").trim(),
-    province: String(fd.get("province") ?? "").trim(),
+    name: field(fd, "name", 120),
+    line1: field(fd, "line1", 200),
+    line2: field(fd, "line2", 200),
+    postal_code: field(fd, "postal_code", 10),
+    city: field(fd, "city", 100),
+    province: field(fd, "province", 100),
     country: "España",
-    phone: String(fd.get("phone") ?? "").trim(),
+    phone: field(fd, "phone", 20),
   };
   if (!email || !address.name || !address.line1 || !address.postal_code || !address.city) {
     return { error: "Completa email, nombre y dirección" };
   }
+  if (!EMAIL_RE.test(email)) return { error: "Revisa el email" };
+  if (!/^\d{5}$/.test(address.postal_code)) return { error: "El código postal debe tener 5 cifras" };
+  if (address.phone && !/^[+\d][\d\s-]{5,19}$/.test(address.phone)) return { error: "Revisa el teléfono" };
 
   const db = createAdminClient();
+  if (!(await withinRateLimit(db, email))) {
+    return { error: "Has hecho demasiados pedidos seguidos. Espera unos minutos o escríbenos." };
+  }
   const { data: variants, error } = await db
     .from("product_variants")
     .select("id, sku, options, price_cents, stock_on_hand, is_active, products!inner(name, status, base_price_cents, tax_rate)")

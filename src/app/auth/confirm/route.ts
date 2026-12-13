@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { safePath } from "@/lib/safe-path";
 
 // Destino de los enlaces de los correos de Supabase (recuperar contraseña, confirmar cuenta).
 // Acepta el formato por defecto (?code=, PKCE) y el de plantilla propia (?token_hash=&type=).
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
-  const rawNext = searchParams.get("next") ?? "/cuenta";
-  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/cuenta";
+  const next = safePath(searchParams.get("next"), "/cuenta");
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;

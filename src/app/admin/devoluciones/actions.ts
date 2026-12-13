@@ -44,12 +44,14 @@ export async function saveReturnDetails(id: string, fd: FormData) {
   const supabase = await createClient();
   const { error } = await supabase
     .from("returns")
-    .update({
-      internal_note: String(fd.get("internal_note") ?? "").trim() || null,
-      return_tracking: String(fd.get("return_tracking") ?? "").trim() || null,
-    })
+    .update({ return_tracking: String(fd.get("return_tracking") ?? "").trim().slice(0, 100) || null })
     .eq("id", id);
   if (error) back(path(id), { error: error.message });
+  const note = String(fd.get("internal_note") ?? "").trim();
+  const { error: nErr } = note
+    ? await supabase.from("return_internal_notes").upsert({ return_id: id, note })
+    : await supabase.from("return_internal_notes").delete().eq("return_id", id);
+  if (nErr) back(path(id), { error: nErr.message });
   back(path(id), { ok: "Guardado" });
 }
 

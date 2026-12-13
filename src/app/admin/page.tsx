@@ -1,3 +1,4 @@
+import { requireStaff } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
@@ -5,6 +6,7 @@ import { euros, fecha } from "@/lib/format";
 import { Badge } from "@/components/badge";
 
 export default async function AdminHome({ searchParams }: { searchParams: SP }) {
+  await requireStaff(); // defensa en profundidad: además del layout y de RLS
   const sp = await searchParams;
   const supabase = await createClient();
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);

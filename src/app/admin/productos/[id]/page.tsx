@@ -1,3 +1,4 @@
+import { requireStaff } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +15,7 @@ type Variant = {
 };
 
 export default async function EditProduct({ params, searchParams }: PageProps<"/admin/productos/[id]">) {
+  await requireStaff(); // defensa en profundidad: además del layout y de RLS
   const { id } = await params;
   const sp = await (searchParams as SP);
   const supabase = await createClient();
@@ -115,7 +117,7 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
                 ) : (
                   <form action={makeCover.bind(null, id, img.id)}><button className="underline">Hacer portada</button></form>
                 )}
-                <form action={deleteImage.bind(null, id, img.id, img.storage_path)} className="ml-auto">
+                <form action={deleteImage.bind(null, id, img.id)} className="ml-auto">
                   <button className="text-red-700 underline">Quitar</button>
                 </form>
               </div>
@@ -123,7 +125,7 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
           ))}
         </div>
         <form action={uploadImages.bind(null, id)} className="flex flex-wrap items-end gap-2">
-          <input type="file" name="images" accept="image/*" multiple className="text-sm" />
+          <input type="file" name="images" accept="image/png,image/jpeg,image/webp" multiple className="text-sm" />
           <input className="input max-w-xs" name="alt" placeholder="Texto alternativo (opcional)" />
           <button className="btn">Subir</button>
         </form>

@@ -1,3 +1,4 @@
+import { requireStaff } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -16,6 +17,7 @@ type Item = {
 };
 
 export default async function ReturnDetail({ params, searchParams }: PageProps<"/admin/devoluciones/[id]">) {
+  await requireStaff(); // defensa en profundidad: además del layout y de RLS
   const { id } = await params;
   const sp = await (searchParams as SP);
   const supabase = await createClient();
@@ -25,6 +27,8 @@ export default async function ReturnDetail({ params, searchParams }: PageProps<"
     .eq("id", id)
     .maybeSingle();
   if (!r) notFound();
+  // La nota interna vive en una tabla solo para el equipo (el cliente no puede leerla)
+  const { data: privateNote } = await supabase.from("return_internal_notes").select("note").eq("return_id", id).maybeSingle();
 
   const order = r.orders as { id: string; number: number; email: string; total_cents: number; refunded_cents: number; payment_status: string };
   const items = (r.return_items ?? []) as Item[];
@@ -103,7 +107,7 @@ export default async function ReturnDetail({ params, searchParams }: PageProps<"
           <form action={saveReturnDetails.bind(null, id)} className="card space-y-3">
             <h2 className="h2">Datos internos</h2>
             <div><span className="label">Seguimiento del envío de vuelta</span><input className="input" name="return_tracking" defaultValue={r.return_tracking ?? ""} /></div>
-            <div><span className="label">Nota interna</span><textarea className="input" name="internal_note" defaultValue={r.internal_note ?? ""} /></div>
+            <div><span className="label">Nota interna</span><textarea className="input" name="internal_note" defaultValue={privateNote?.note ?? ""} /></div>
             <button className="btn-ghost">Guardar</button>
           </form>
         </div>

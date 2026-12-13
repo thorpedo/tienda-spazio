@@ -55,16 +55,16 @@ export function CartView({ email }: { email: string }) {
       <form action={action} className="space-y-3 md:col-span-2">
         <h2 className="h2">Datos de envío</h2>
         <input type="hidden" name="cart" value={JSON.stringify(lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })))} />
-        <input className="input" name="email" type="email" placeholder="Email" defaultValue={email} required />
-        <input className="input" name="name" placeholder="Nombre y apellidos" required />
-        <input className="input" name="line1" placeholder="Dirección" required />
-        <input className="input" name="line2" placeholder="Piso, puerta… (opcional)" />
+        <input className="input" name="email" maxLength={254} type="email" placeholder="Email" defaultValue={email} required />
+        <input className="input" name="name" maxLength={120} placeholder="Nombre y apellidos" required />
+        <input className="input" name="line1" maxLength={200} placeholder="Dirección" required />
+        <input className="input" name="line2" maxLength={200} placeholder="Piso, puerta… (opcional)" />
         <div className="grid grid-cols-2 gap-3">
-          <input className="input" name="postal_code" placeholder="Código postal" required />
-          <input className="input" name="city" placeholder="Ciudad" required />
+          <input className="input" name="postal_code" maxLength={5} inputMode="numeric" pattern="\d{5}" placeholder="Código postal" required />
+          <input className="input" name="city" maxLength={100} placeholder="Ciudad" required />
         </div>
-        <input className="input" name="province" placeholder="Provincia" />
-        <input className="input" name="phone" placeholder="Teléfono" />
+        <input className="input" name="province" maxLength={100} placeholder="Provincia" />
+        <input className="input" name="phone" maxLength={20} placeholder="Teléfono" />
         {state.error && <p className="text-sm text-red-700">{state.error}</p>}
         <button className="btn w-full py-3" disabled={pending}>{pending ? "Enviando…" : "Hacer pedido"}</button>
         {!email && <p className="text-xs text-stone-500"><Link href="/login?next=/carrito" className="underline">Entra o crea una cuenta</Link> para seguir tus pedidos y pedir devoluciones.</p>}

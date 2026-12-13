@@ -19,7 +19,7 @@ const nav = [
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const staff = await requireStaff();
   const settings = await getStoreSettings();
-  const links = staff.role === "admin" ? [...nav, ["/admin/ajustes", "Ajustes"] as const] : nav;
+  const links = staff.role === "admin" ? [...nav, ["/admin/auditoria", "Auditoría"] as const, ["/admin/ajustes", "Ajustes"] as const] : nav;
   return (
     <div className="flex min-h-screen bg-mist">
       <aside className="w-56 shrink-0 border-r border-line bg-white p-5">

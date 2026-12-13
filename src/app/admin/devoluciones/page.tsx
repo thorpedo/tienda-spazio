@@ -1,3 +1,4 @@
+import { requireStaff } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
@@ -8,6 +9,7 @@ import { fecha } from "@/lib/format";
 export const metadata = { title: "Devoluciones" };
 
 export default async function ReturnsPage({ searchParams }: { searchParams: SP }) {
+  await requireStaff(); // defensa en profundidad: además del layout y de RLS
   const sp = await searchParams;
   const estado = typeof sp.estado === "string" ? sp.estado : "";
   const supabase = await createClient();

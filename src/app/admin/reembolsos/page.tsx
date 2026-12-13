@@ -1,3 +1,4 @@
+import { requireStaff } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
@@ -8,6 +9,7 @@ import { setRefundStatus } from "../pedidos/actions";
 export const metadata = { title: "Reembolsos" };
 
 export default async function RefundsPage({ searchParams }: { searchParams: SP }) {
+  await requireStaff(); // defensa en profundidad: además del layout y de RLS
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: rows } = await supabase

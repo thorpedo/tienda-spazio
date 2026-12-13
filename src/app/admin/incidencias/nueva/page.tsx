@@ -1,3 +1,4 @@
+import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
 import { EnumSelect } from "@/components/select";
@@ -6,6 +7,7 @@ import { createIncident } from "../actions";
 export const metadata = { title: "Nueva incidencia" };
 
 export default async function NewIncident({ searchParams }: { searchParams: SP }) {
+  await requireStaff(); // defensa en profundidad: además del layout y de RLS
   const sp = await searchParams;
   const pedido = typeof sp.pedido === "string" ? sp.pedido : "";
   const supabase = await createClient();

@@ -7,6 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 import { back } from "@/lib/flash";
 import { parseOptions, slugify, toCents } from "@/lib/format";
 
+const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 function productFields(fd: FormData) {
   const name = String(fd.get("name") ?? "").trim();
   return {
@@ -126,9 +129,13 @@ export async function uploadImages(productId: string, fd: FormData) {
 
   const { count } = await supabase.from("product_images").select("id", { count: "exact", head: true }).eq("product_id", productId);
   let position = count ?? 0;
+  // Solo PNG, JPG y WEBP (nada de SVG, que puede llevar scripts); la extensión sale del tipo, no del nombre.
   for (const file of files) {
-    if (!file.type.startsWith("image/")) continue;
-    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+    if (!IMAGE_TYPES[file.type]) back(`/admin/productos/${productId}`, { error: `${file.name}: usa PNG, JPG o WEBP` });
+    if (file.size > MAX_IMAGE_BYTES) back(`/admin/productos/${productId}`, { error: `${file.name} pasa de 5 MB` });
+  }
+  for (const file of files) {
+    const ext = IMAGE_TYPES[file.type];
     const path = `${productId}/${crypto.randomUUID()}.${ext}`;
     const { error } = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
     if (error) back(`/admin/productos/${productId}`, { error: `Error subiendo ${file.name}: ${error.message}` });
@@ -138,10 +145,12 @@ export async function uploadImages(productId: string, fd: FormData) {
   back(`/admin/productos/${productId}`, { ok: "Imágenes subidas" });
 }
 
-export async function deleteImage(productId: string, imageId: string, path: string) {
+export async function deleteImage(productId: string, imageId: string) {
   await requireStaff();
   const supabase = await createClient();
-  await supabase.storage.from("product-images").remove([path]);
+  // La ruta se lee de la base de datos, no del formulario
+  const { data: img } = await supabase.from("product_images").select("storage_path").eq("id", imageId).maybeSingle();
+  if (img) await supabase.storage.from("product-images").remove([img.storage_path]);
   await supabase.from("product_images").delete().eq("id", imageId);
   revalidatePath("/", "layout");
   back(`/admin/productos/${productId}`, { ok: "Imagen eliminada" });

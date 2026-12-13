@@ -1,3 +1,4 @@
+import { requireStaff } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -12,6 +13,7 @@ export const metadata = { title: "Pedido" };
 type Address = { name?: string; line1?: string; line2?: string; city?: string; postal_code?: string; province?: string; country?: string; phone?: string };
 
 export default async function OrderDetail({ params, searchParams }: PageProps<"/admin/pedidos/[id]">) {
+  await requireStaff(); // defensa en profundidad: además del layout y de RLS
   const { id } = await params;
   const sp = await (searchParams as SP);
   const supabase = await createClient();

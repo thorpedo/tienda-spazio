@@ -1,3 +1,4 @@
+import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
 import { ProductFields } from "../product-form";
@@ -6,6 +7,7 @@ import { createProduct } from "../actions";
 export const metadata = { title: "Nuevo producto" };
 
 export default async function NewProduct({ searchParams }: { searchParams: SP }) {
+  await requireStaff(); // defensa en profundidad: además del layout y de RLS
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: categories } = await supabase.from("categories").select("id, name").order("position");
