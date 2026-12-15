@@ -10,6 +10,13 @@ import { RefundForm } from "../../_components/refund-form";
 
 export const metadata = { title: "Pedido" };
 
+const ATTEMPT_STATUS: Record<string, string> = {
+  pending: "Sin terminar",
+  authorized: "Cobrado",
+  denied: "Denegado",
+  refunded_auto: "Devuelto automáticamente",
+};
+
 type Address = { name?: string; line1?: string; line2?: string; city?: string; postal_code?: string; province?: string; country?: string; phone?: string };
 
 export default async function OrderDetail({ params, searchParams }: PageProps<"/admin/pedidos/[id]">) {
@@ -23,6 +30,12 @@ export default async function OrderDetail({ params, searchParams }: PageProps<"/
     .eq("id", id)
     .maybeSingle();
   if (!o) notFound();
+  // Intentos de cobro por TPV (consulta aparte: si falta la migración, el pedido se ve igual)
+  const { data: attempts } = await supabase
+    .from("payment_attempts")
+    .select("id, tpv_order, method, test_mode, amount_cents, status, response_code, authorization_code, created_at")
+    .eq("order_id", id)
+    .order("created_at", { ascending: false });
 
   const self = `/admin/pedidos/${id}`;
   const addr = (o.shipping_address ?? {}) as Address;
@@ -139,6 +152,25 @@ export default async function OrderDetail({ params, searchParams }: PageProps<"/
             {o.tracking_number && <p className="mt-2">Seguimiento: {o.carrier} {o.tracking_number}</p>}
             {o.payment_reference && <p className="mt-2 text-xs text-stone-500">Pago: {o.payment_provider} {o.payment_reference}</p>}
           </section>
+
+          {attempts && attempts.length > 0 && (
+            <section className="card text-sm">
+              <h2 className="h2">Cobros por TPV</h2>
+              <ul className="space-y-2">
+                {attempts.map((a) => (
+                  <li key={a.id} className="flex flex-wrap justify-between gap-x-3 text-xs">
+                    <span className="font-mono">{a.tpv_order}</span>
+                    <span>{a.method === "bizum" ? "Bizum" : "Tarjeta"}{a.test_mode ? " · pruebas" : ""}</span>
+                    <span className={a.status === "authorized" ? "text-emerald-700" : a.status === "pending" ? "text-stone-500" : "text-red-700"}>
+                      {ATTEMPT_STATUS[a.status] ?? a.status}
+                      {a.response_code ? ` (${a.response_code})` : ""}
+                    </span>
+                    <span className="w-full text-stone-500">{fecha(a.created_at)} · {euros(a.amount_cents)}{a.authorization_code ? ` · aut. ${a.authorization_code}` : ""}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="card text-sm">
             <h2 className="h2">Postventa</h2>

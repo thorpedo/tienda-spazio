@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { getStoreSettings } from "@/lib/settings";
 import { Flash, type SP } from "@/components/flash";
@@ -15,6 +16,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
     <div className="max-w-3xl">
       <Flash ok={sp.ok} error={sp.error} />
       <h1 className="h1 mb-6">Ajustes de la tienda</h1>
+
+      <Link href="/admin/ajustes/pagos" className="card mb-6 flex items-center justify-between hover:bg-mist">
+        <span>
+          <span className="h2 mb-1 block">Pagos</span>
+          <span className="text-sm text-stone-500">
+            {settings.payments.tpvEnabled
+              ? `Tarjeta${settings.payments.bizumEnabled ? " y Bizum" : ""} por TPV (${settings.payments.tpvTestMode ? "modo pruebas" : "modo real"})${settings.payments.manualEnabled ? " + transferencia" : ""}`
+              : "Solo transferencia (pago manual)"}
+          </span>
+        </span>
+        <span aria-hidden>→</span>
+      </Link>
 
       <section className="card mb-6">
         <h2 className="h2">Logo</h2>

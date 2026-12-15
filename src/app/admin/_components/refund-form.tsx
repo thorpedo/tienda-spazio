@@ -29,12 +29,15 @@ export function RefundForm({
         <input className="input" name="reason" />
       </div>
       <div className="col-span-2">
-        <span className="label">Referencia (id en Stripe, nº de transferencia…)</span>
+        <span className="label">Referencia (nº de transferencia…; con TPV se rellena sola)</span>
         <input className="input" name="provider_reference" />
       </div>
       <label className="col-span-2 flex items-center gap-2 text-sm">
         <input type="checkbox" name="done" defaultChecked /> Ya está devuelto el dinero
       </label>
+      <p className="col-span-2 text-xs text-stone-500">
+        Si el pedido se pagó con tarjeta o Bizum y eliges «Mismo medio de pago», el dinero se devuelve al momento por el TPV.
+      </p>
       <button className="btn col-span-2">Registrar reembolso</button>
     </form>
   );

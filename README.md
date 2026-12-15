@@ -62,12 +62,27 @@ de devoluciones e incidencias con conversación.
 
 ## Pendiente / siguientes pasos
 
-- **Pasarela de pago** (Stripe o Redsys): en `src/app/(tienda)/carrito/actions.ts` está marcado
-  dónde crear la sesión de pago; su webhook debe llamar a `mark_order_paid` con la clave secreta.
-  Hasta entonces los pedidos se marcan como pagados a mano (transferencia, Bizum…).
 - **Emails** (confirmación, envío, respuestas de incidencias): los puntos están marcados con
   comentarios "Aquí enviarías…".
-- Reembolsos con Stripe: en `createRefund` (`src/app/admin/pedidos/actions.ts`).
+
+## Pagos con tarjeta y Bizum (TPV Getnet by Santander)
+
+El TPV de Getnet funciona sobre Redsys (redirección + firma HMAC_SHA256_V1). Código en `src/lib/redsys.ts`
+y `src/lib/payments.ts`; migración `20261215000000_pagos_tpv.sql`.
+
+1. **Credenciales** en Vercel → Environment Variables (ver `.env.example`): `GETNET_MERCHANT_CODE`,
+   `GETNET_TERMINAL`, `GETNET_SECRET_KEY` para cobrar de verdad y, opcionalmente, las `GETNET_TEST_*` de tu
+   TPV de pruebas. Sin las de pruebas se usa el comercio de pruebas público de Redsys. Redespliega tras cambiarlas.
+2. **Portal del TPV**: notificación online HTTP a `https://TU-DOMINIO/api/pagos/getnet`.
+3. **Backoffice → Ajustes → Pagos**: activa la tarjeta, Bizum (si está contratado), modo pruebas/real
+   y la transferencia con sus instrucciones (`{pedido}` se sustituye por el número).
+
+Flujo: el checkout crea el pedido y un intento de cobro (`payment_attempts`), `/pago/[id]` envía al cliente a
+la página del banco, la notificación firmada llama a `mark_order_paid` y `/pago/resultado` muestra el estado.
+Si el pago llega sin stock o para un pedido ya cancelado, se devuelve solo. Los pedidos por TPV sin pagar
+se cancelan a las 2 horas. Los reembolsos «al mismo medio de pago» se lanzan en el TPV desde el backoffice.
+
+Prueba en modo pruebas con la tarjeta 4548 8100 0000 0003, caducidad 12/49, CVV 123.
 
 ## Recuperar contraseña
 

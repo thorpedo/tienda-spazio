@@ -15,7 +15,31 @@ export type StoreSettings = {
   registryInfo: string | null;
   jurisdictionCity: string | null;
   invoiceSeries: string;
+  payments: PaymentSettings;
 };
+
+export type PaymentSettings = {
+  tpvEnabled: boolean;
+  tpvTestMode: boolean;
+  bizumEnabled: boolean;
+  manualEnabled: boolean;
+  manualInstructions: string | null;
+  lastNotificationAt: string | null;
+};
+
+/** Ajustes de pago a partir de la fila de store_settings (valores seguros si falta la migración). */
+export function paymentSettingsFrom(data: Record<string, unknown> | null | undefined): PaymentSettings {
+  const tpvEnabled = data?.tpv_enabled === true;
+  return {
+    tpvEnabled,
+    tpvTestMode: data?.tpv_test_mode !== false,
+    bizumEnabled: tpvEnabled && data?.tpv_bizum_enabled === true,
+    // Sin la migración aplicada todo sigue como antes: solo pago manual.
+    manualEnabled: data?.manual_payment_enabled !== false || !tpvEnabled,
+    manualInstructions: (data?.manual_payment_instructions as string | null) ?? null,
+    lastNotificationAt: (data?.tpv_last_notification_at as string | null) ?? null,
+  };
+}
 
 export function brandingUrl(path: string) {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/branding/${path}`;
@@ -39,5 +63,6 @@ export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
     registryInfo: data?.registry_info ?? null,
     jurisdictionCity: data?.jurisdiction_city ?? null,
     invoiceSeries: data?.invoice_series ?? "FS",
+    payments: paymentSettingsFrom(data),
   };
 });

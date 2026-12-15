@@ -5,6 +5,8 @@ import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { back } from "@/lib/flash";
 import { label, toCents } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { refund as tpvRefund, tpvConfig } from "@/lib/redsys";
 
 const path = (id: string) => `/admin/pedidos/${id}`;
 
@@ -80,9 +82,9 @@ export async function addNote(id: string, fd: FormData) {
 }
 
 /**
- * Registra un reembolso. Con pago manual (transferencia, Bizum…) se marca como hecho;
- * cuando conectes Stripe, aquí llamarías a stripe.refunds.create() y guardarías su id
- * en provider_reference.
+ * Registra un reembolso. Si el pedido se cobró por el TPV (Getnet) y el método es
+ * "mismo medio de pago", la devolución se lanza en el TPV y solo se registra si
+ * el banco la acepta. Con pago manual (transferencia…) solo se anota.
  */
 export async function createRefund(orderId: string, returnTo: string, fd: FormData) {
   await requireStaff();
@@ -90,23 +92,47 @@ export async function createRefund(orderId: string, returnTo: string, fd: FormDa
   if (!amount || amount <= 0) back(returnTo, { error: "Importe no válido" });
   const supabase = await createClient();
   const returnId = String(fd.get("return_id") || "") || null;
+  const method = String(fd.get("method") || "original_payment");
+
+  let viaTpv: { reference: string } | null = null;
+  const { data: order } = await supabase.from("orders").select("payment_provider, total_cents, refunded_cents").eq("id", orderId).single();
+  if (method === "original_payment" && order?.payment_provider === "getnet") {
+    if (amount > order.total_cents - order.refunded_cents) back(returnTo, { error: "El importe supera lo que queda por reembolsar" });
+    // payment_attempts solo lo escribe el servidor: lo leemos con la clave secret
+    const { data: attempt } = await createAdminClient()
+      .from("payment_attempts")
+      .select("tpv_order, test_mode")
+      .eq("order_id", orderId)
+      .eq("status", "authorized")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!attempt) back(returnTo, { error: "No se encuentra el cobro del TPV de este pedido" });
+    const config = tpvConfig(attempt.test_mode);
+    if (!config) back(returnTo, { error: "Faltan las credenciales del TPV en Vercel" });
+    const result = await tpvRefund(config, attempt.tpv_order, amount);
+    if (!result.ok) back(returnTo, { error: `No se pudo devolver: ${result.error}` });
+    viaTpv = { reference: `Getnet ${attempt.tpv_order}` };
+  }
+
+  const done = viaTpv !== null || fd.get("done") === "on";
   const { error } = await supabase.from("refunds").insert({
     order_id: orderId,
     return_id: returnId,
     amount_cents: amount,
-    method: String(fd.get("method") || "original_payment"),
-    status: fd.get("done") === "on" ? "succeeded" : "pending",
-    processed_at: fd.get("done") === "on" ? new Date().toISOString() : null,
+    method,
+    status: done ? "succeeded" : "pending",
+    processed_at: done ? new Date().toISOString() : null,
     reason: String(fd.get("reason") ?? "").trim() || null,
-    provider_reference: String(fd.get("provider_reference") ?? "").trim() || null,
+    provider_reference: viaTpv?.reference ?? (String(fd.get("provider_reference") ?? "").trim() || null),
   });
   if (error) back(returnTo, { error: error.message.includes("supera") ? error.message : `No se pudo registrar: ${error.message}` });
-  if (returnId && fd.get("done") === "on") {
+  if (returnId && done) {
     await supabase.from("returns").update({ status: "refunded" }).eq("id", returnId).eq("status", "received");
   }
-  await supabase.from("order_events").insert({ order_id: orderId, type: "refund", message: `Reembolso de ${(amount / 100).toFixed(2)} €` });
+  await supabase.from("order_events").insert({ order_id: orderId, type: "refund", message: `Reembolso de ${(amount / 100).toFixed(2)} €${viaTpv ? " devuelto por el TPV" : ""}` });
   revalidatePath("/admin", "layout");
-  back(returnTo, { ok: "Reembolso registrado" });
+  back(returnTo, { ok: viaTpv ? "Devolución hecha en el TPV y registrada" : "Reembolso registrado" });
 }
 
 export async function setRefundStatus(refundId: string, returnTo: string, fd: FormData) {

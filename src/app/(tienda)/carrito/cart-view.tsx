@@ -6,7 +6,16 @@ import { useCart } from "@/components/cart";
 import { euros, FREE_SHIPPING_FROM_CENTS, SHIPPING_CENTS } from "@/lib/format";
 import { placeOrder, type CheckoutState } from "./actions";
 
-export function CartView({ email }: { email: string }) {
+type Methods = { card: boolean; bizum: boolean; manual: boolean; testMode: boolean };
+
+const METHOD_TEXT = {
+  card: ["Tarjeta", "Visa, Mastercard, Apple Pay o Google Pay, en la página segura del banco"],
+  bizum: ["Bizum", "Con tu móvil, en la página segura del banco"],
+  manual: ["Transferencia bancaria", "Te enviaremos los datos para pagar"],
+} as const;
+
+export function CartView({ email, methods }: { email: string; methods: Methods }) {
+  const offered = (["card", "bizum", "manual"] as const).filter((m) => methods[m]);
   const { lines, setQty } = useCart();
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrder, {});
   const subtotal = lines.reduce((s, l) => s + l.priceCents * l.quantity, 0);
@@ -65,6 +74,21 @@ export function CartView({ email }: { email: string }) {
         </div>
         <input className="input" name="province" maxLength={100} placeholder="Provincia" />
         <input className="input" name="phone" maxLength={20} placeholder="Teléfono" />
+        <fieldset className="space-y-2 pt-2">
+          <legend className="h2 mb-2">Forma de pago</legend>
+          {offered.map((m, i) => (
+            <label key={m} className="flex cursor-pointer items-start gap-2 border border-line p-3 text-sm has-[:checked]:border-stone-900">
+              <input type="radio" name="payment_method" value={m} defaultChecked={i === 0} required className="mt-0.5" />
+              <span>
+                <span className="block font-medium">{METHOD_TEXT[m][0]}</span>
+                <span className="block text-xs text-stone-500">{METHOD_TEXT[m][1]}</span>
+              </span>
+            </label>
+          ))}
+          {methods.testMode && (methods.card || methods.bizum) && (
+            <p className="text-xs text-amber-700">Pago con tarjeta en modo pruebas: no se cobrará nada real.</p>
+          )}
+        </fieldset>
         {state.error && <p className="text-sm text-red-700">{state.error}</p>}
         <label className="flex items-start gap-2 text-xs text-stone-600">
           <input type="checkbox" name="accept_terms" value="1" required className="mt-0.5" />

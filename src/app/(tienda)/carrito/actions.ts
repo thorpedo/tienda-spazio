@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FREE_SHIPPING_FROM_CENTS, SHIPPING_CENTS } from "@/lib/format";
+import { availableMethods, createAttempt, loadPaymentSettings } from "@/lib/payments";
 
 export type CheckoutState = { error?: string };
 
@@ -40,8 +41,10 @@ async function withinRateLimit(db: ReturnType<typeof createAdminClient>, email: 
  * comprueban SIEMPRE en el servidor; lo que manda el navegador solo es
  * qué variantes y cuántas.
  *
- * Pasarela de pago: cuando conectes Stripe/Redsys, crea aquí la sesión de pago
- * y redirige a ella; su webhook llamará a mark_order_paid (que descuenta stock).
+ * Pago con tarjeta o Bizum (TPV Getnet): se crea un intento de cobro y se
+ * manda al cliente a /pago/[intento], que le redirige a la página del banco.
+ * La notificación del TPV (/api/pagos/getnet) llama a mark_order_paid.
+ * Pago manual (transferencia): el equipo lo marca como pagado a mano.
  */
 export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<CheckoutState> {
   let raw: unknown;
@@ -85,6 +88,13 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
   if (address.phone && !/^[+\d][\d\s-]{5,19}$/.test(address.phone)) return { error: "Revisa el teléfono" };
 
   const db = createAdminClient();
+  const methods = availableMethods(await loadPaymentSettings(db));
+  const payment = String(fd.get("payment_method") ?? (methods.card ? "card" : "manual"));
+  if (!(payment === "card" && methods.card) && !(payment === "bizum" && methods.bizum) && !(payment === "manual" && methods.manual)) {
+    return { error: "Elige una forma de pago" };
+  }
+  const viaTpv = payment !== "manual";
+
   if (!(await withinRateLimit(db, email))) {
     return { error: "Has hecho demasiados pedidos seguidos. Espera unos minutos o escríbenos." };
   }
@@ -132,9 +142,9 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
       total_cents: subtotal + shipping,
       shipping_address: address,
       billing_address: address,
-      payment_provider: "manual",
+      payment_provider: viaTpv ? "getnet" : "manual",
     })
-    .select("id, number")
+    .select("id, number, total_cents")
     .single();
   if (oErr) return { error: "No se pudo crear el pedido" };
 
@@ -148,5 +158,14 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
     return { error: "No se pudo crear el pedido" };
   }
 
-  redirect(`/pedido-confirmado?n=${order.number}`);
+  if (!viaTpv) redirect(`/pedido-confirmado?n=${order.number}`);
+
+  // De paso, cancela pedidos por TPV abandonados (si la migración no está, no pasa nada)
+  await db.rpc("expire_tpv_orders");
+  const attemptId = await createAttempt(db, order, payment as "card" | "bizum", methods.testMode);
+  if (!attemptId) {
+    await db.from("orders").delete().eq("id", order.id);
+    return { error: "No se pudo iniciar el pago. Inténtalo de nuevo en unos minutos." };
+  }
+  redirect(`/pago/${attemptId}`);
 }
