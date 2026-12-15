@@ -39,7 +39,7 @@ export default async function StockPage({ searchParams }: { searchParams: SP }) 
         inventario y bajas.
       </p>
 
-      <form className="mb-4 flex items-center gap-2">
+      <form className="mb-4 flex flex-wrap items-center gap-2">
         <input className="input max-w-xs" name="q" defaultValue={q} placeholder="Producto o SKU" />
         <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="bajo" value="1" defaultChecked={bajo} /> Solo poco stock</label>
         <button className="btn-ghost">Filtrar</button>

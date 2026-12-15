@@ -22,7 +22,7 @@ export default async function NewIncident({ searchParams }: { searchParams: SP }
       <form action={createIncident} className="card space-y-4">
         {order && <input type="hidden" name="order_id" value={order.id} />}
         <div><span className="label">Asunto</span><input className="input" name="subject" required /></div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div><span className="label">Tipo</span><EnumSelect group="incident_type" name="type" defaultValue="other" /></div>
           <div><span className="label">Prioridad</span><EnumSelect group="incident_priority" name="priority" defaultValue="normal" /></div>
         </div>

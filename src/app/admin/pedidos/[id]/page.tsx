@@ -75,7 +75,7 @@ export default async function OrderDetail({ params, searchParams }: PageProps<"/
           <section className="card space-y-4">
             <h2 className="h2">Acciones</h2>
             {o.status === "pending" && (
-              <form action={markPaid.bind(null, id)} className="flex gap-2">
+              <form action={markPaid.bind(null, id)} className="flex flex-wrap gap-2">
                 <input className="input" name="reference" placeholder="Referencia del pago (opcional)" />
                 <button className="btn whitespace-nowrap">Marcar como pagado</button>
               </form>
@@ -88,7 +88,7 @@ export default async function OrderDetail({ params, searchParams }: PageProps<"/
                     <button className="btn-ghost">Pasar a preparando</button>
                   </form>
                 )}
-                <form action={setStatus.bind(null, id)} className="flex flex-1 gap-2">
+                <form action={setStatus.bind(null, id)} className="flex flex-1 flex-wrap gap-2">
                   <input type="hidden" name="status" value="shipped" />
                   <input className="input" name="carrier" placeholder="Transportista" />
                   <input className="input" name="tracking_number" placeholder="Nº de seguimiento" />
@@ -103,7 +103,7 @@ export default async function OrderDetail({ params, searchParams }: PageProps<"/
               </form>
             )}
             {["pending", "paid", "processing"].includes(o.status) && (
-              <form action={cancelOrder.bind(null, id)} className="flex gap-2 border-t border-line pt-4">
+              <form action={cancelOrder.bind(null, id)} className="flex flex-wrap gap-2 border-t border-line pt-4">
                 <input className="input" name="reason" placeholder="Motivo de la cancelación" />
                 <button className="btn-danger whitespace-nowrap">Cancelar pedido</button>
               </form>
@@ -113,7 +113,7 @@ export default async function OrderDetail({ params, searchParams }: PageProps<"/
 
           <section className="card">
             <h2 className="h2">Historial</h2>
-            <form action={addNote.bind(null, id)} className="mb-4 flex gap-2">
+            <form action={addNote.bind(null, id)} className="mb-4 flex flex-wrap gap-2">
               <input className="input" name="message" placeholder="Añadir nota interna" />
               <button className="btn-ghost">Añadir</button>
             </form>

@@ -22,25 +22,25 @@ export function CartView({ email }: { email: string }) {
   }
 
   return (
-    <div className="grid gap-12 md:grid-cols-5">
+    <div className="grid gap-10 md:grid-cols-5 md:gap-12">
       <section className="md:col-span-3">
         <h1 className="h1 mb-6">Carrito</h1>
         <ul className="divide-y divide-line border-y border-line">
           {lines.map((l) => (
-            <li key={l.variantId} className="flex gap-4 py-4">
+            <li key={l.variantId} className="flex gap-3 py-4 sm:gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {l.image ? <img src={l.image} alt="" className="h-24 w-20 object-cover" /> : <div className="h-24 w-20 bg-mist" />}
-              <div className="flex-1 text-sm">
+              <div className="min-w-0 flex-1 text-sm">
                 <Link href={`/producto/${l.slug}`} className="hover:underline">{l.productName}</Link>
                 <p className="text-stone-500">{l.options}</p>
                 <div className="mt-2 flex items-center gap-2">
-                  <button className="btn-ghost px-2 py-0.5" onClick={() => setQty(l.variantId, l.quantity - 1)}>−</button>
+                  <button className="btn-ghost h-8 w-8 px-0 py-0" onClick={() => setQty(l.variantId, l.quantity - 1)} aria-label="Quitar una unidad">−</button>
                   <span>{l.quantity}</span>
-                  <button className="btn-ghost px-2 py-0.5" onClick={() => setQty(l.variantId, l.quantity + 1)}>+</button>
+                  <button className="btn-ghost h-8 w-8 px-0 py-0" onClick={() => setQty(l.variantId, l.quantity + 1)} aria-label="Añadir una unidad">+</button>
                   <button className="ml-4 text-xs text-stone-500 underline" onClick={() => setQty(l.variantId, 0)}>Quitar</button>
                 </div>
               </div>
-              <p className="text-sm">{euros(l.priceCents * l.quantity)}</p>
+              <p className="shrink-0 text-sm">{euros(l.priceCents * l.quantity)}</p>
             </li>
           ))}
         </ul>

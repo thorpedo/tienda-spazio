@@ -84,7 +84,7 @@ export default async function ReturnDetail({ params, searchParams }: PageProps<"
           <section className="card space-y-3">
             <h2 className="h2">Siguiente paso</h2>
             {r.status === "requested" && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <form action={setReturnStatus.bind(null, id)}><input type="hidden" name="status" value="approved" /><button className="btn">Aprobar</button></form>
                 <form action={setReturnStatus.bind(null, id)}><input type="hidden" name="status" value="rejected" /><button className="btn-danger">Rechazar</button></form>
               </div>
@@ -92,7 +92,7 @@ export default async function ReturnDetail({ params, searchParams }: PageProps<"
             {r.status === "approved" && (
               <>
                 <p className="text-sm text-stone-600">Cuando llegue el paquete, revisa cada prenda (revendible o dañada) y recepciona. Lo revendible vuelve al stock automáticamente.</p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <form action={receiveReturn.bind(null, id)}><button className="btn">Recepcionar devolución</button></form>
                   <form action={setReturnStatus.bind(null, id)}><input type="hidden" name="status" value="rejected" /><button className="btn-danger">Rechazar</button></form>
                 </div>

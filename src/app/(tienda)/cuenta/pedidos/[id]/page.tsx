@@ -76,10 +76,10 @@ export default async function CustomerOrder({ params, searchParams }: PageProps<
               const left = it.quantity - (returned.get(it.id) ?? 0);
               if (left <= 0) return null;
               return (
-                <div key={it.id} className="grid grid-cols-6 items-end gap-2 text-sm">
-                  <span className="col-span-2">{it.product_name} <span className="text-stone-500">{optionsLabel(it.options)}</span></span>
+                <div key={it.id} className="grid grid-cols-3 items-end gap-2 text-sm sm:grid-cols-6">
+                  <span className="col-span-3 sm:col-span-2">{it.product_name} <span className="text-stone-500">{optionsLabel(it.options)}</span></span>
                   <div><span className="label">Uds.</span><input className="input" type="number" name={`qty_${it.id}`} min={0} max={left} defaultValue={0} /></div>
-                  <div className="col-span-3"><span className="label">Motivo</span><EnumSelect group="return_reason" name={`reason_${it.id}`} defaultValue="size" /></div>
+                  <div className="col-span-2 sm:col-span-3"><span className="label">Motivo</span><EnumSelect group="return_reason" name={`reason_${it.id}`} defaultValue="size" /></div>
                   <input type="hidden" name={`detail_${it.id}`} value="" />
                 </div>
               );

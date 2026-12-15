@@ -22,14 +22,14 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
     <>
       <Flash ok={sp.ok} error={sp.error} />
       {!!categories?.length && (
-        <nav className="mb-8 flex flex-wrap gap-4 text-xs uppercase tracking-widest">
+        <nav className="mb-6 flex flex-wrap gap-x-4 gap-y-2 text-xs uppercase tracking-widest sm:mb-8">
           <Link href="/" className={!cat ? "underline" : "text-stone-500"}>Todo</Link>
           {categories.map((c) => (
             <Link key={c.id} href={`/?categoria=${c.slug}`} className={cat === c.slug ? "underline" : "text-stone-500"}>{c.name}</Link>
           ))}
         </nav>
       )}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4">
         {products.map((p) => {
           const cover = [...(p.product_images ?? [])].sort((a, b) => a.position - b.position)[0];
           const soldOut = !(p.product_variants ?? []).some((v: { stock_on_hand: number; is_active: boolean }) => v.is_active && v.stock_on_hand > 0);

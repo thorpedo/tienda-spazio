@@ -17,7 +17,7 @@ export default async function NewProduct({ searchParams }: { searchParams: SP })
       <h1 className="h1 mb-6">Nuevo producto</h1>
       <form action={createProduct} className="card space-y-6">
         <ProductFields categories={categories ?? []} />
-        <div className="grid grid-cols-2 gap-4 border-t border-line pt-4">
+        <div className="grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-2">
           <div>
             <label className="label">SKU</label>
             <input className="input" name="sku" placeholder="Si tiene tallas/colores, añádelas después" />

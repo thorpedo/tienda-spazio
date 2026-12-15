@@ -28,9 +28,9 @@ export default async function Account({ searchParams }: { searchParams: SP }) {
       <ul className="mb-10 divide-y divide-line border-y border-line text-sm">
         {(orders ?? []).map((o) => (
           <li key={o.id}>
-            <Link href={`/cuenta/pedidos/${o.id}`} className="flex items-center gap-4 py-3 hover:bg-mist">
-              <span className="w-20">#{o.number}</span>
-              <span className="w-32 text-stone-500">{fecha(o.created_at, false)}</span>
+            <Link href={`/cuenta/pedidos/${o.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 hover:bg-mist">
+              <span className="w-16 sm:w-20">#{o.number}</span>
+              <span className="text-stone-500 sm:w-32">{fecha(o.created_at, false)}</span>
               <Badge group="order_status" value={o.status} />
               <span className="ml-auto">{euros(o.total_cents)}</span>
             </Link>

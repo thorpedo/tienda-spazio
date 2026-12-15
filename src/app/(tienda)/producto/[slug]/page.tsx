@@ -30,7 +30,7 @@ export default async function ProductPage({ params }: PageProps<"/producto/[slug
     .map((v) => ({ id: v.id, label: optionsLabel(v.options).replace(/^[^:]+: /, "").replace(/ · [^:]+: /g, " · "), priceCents: v.price_cents ?? p.base_price_cents, stock: v.stock_on_hand }));
 
   return (
-    <div className="grid gap-10 md:grid-cols-2">
+    <div className="grid gap-6 md:grid-cols-2 md:gap-10">
       <div className="space-y-4">
         {images.map((img) => (
           // eslint-disable-next-line @next/next/no-img-element

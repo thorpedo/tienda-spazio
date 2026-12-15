@@ -48,3 +48,22 @@ body {
     @apply mb-3 text-sm uppercase tracking-widest text-stone-500;
   }
 }
+
+/* Móvil: las tablas se desplazan en horizontal en vez de desbordar la página,
+   y los campos usan 16px para que iOS no haga zoom al tocarlos. */
+@media (max-width: 767px) {
+  .table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table th,
+  .table td {
+    white-space: nowrap;
+  }
+  .input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

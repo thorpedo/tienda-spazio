@@ -25,7 +25,7 @@ export default async function ReturnsPage({ searchParams }: { searchParams: SP }
     <div>
       <Flash ok={sp.ok} error={sp.error} />
       <h1 className="h1 mb-6">Devoluciones</h1>
-      <form className="mb-4 flex gap-2">
+      <form className="mb-4 flex flex-wrap gap-2">
         <EnumSelect group="return_status" name="estado" defaultValue={estado} includeEmpty="Abiertas" className="input max-w-48" />
         <button className="btn-ghost">Filtrar</button>
       </form>

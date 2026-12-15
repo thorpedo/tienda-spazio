@@ -18,7 +18,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
 
       <section className="card mb-6">
         <h2 className="h2">Logo</h2>
-        <div className="mb-5 grid grid-cols-2 gap-4">
+        <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <span className="label">Sobre fondo claro (tienda)</span>
             <div className="flex h-28 items-center justify-center border border-line bg-white px-6">
@@ -54,7 +54,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
         )}
       </section>
 
-      <form action={saveStoreName} className="card flex items-end gap-3">
+      <form action={saveStoreName} className="card flex flex-wrap items-end gap-3">
         <div className="flex-1">
           <span className="label">Nombre de la tienda</span>
           <input className="input" name="store_name" defaultValue={settings.storeName} required />

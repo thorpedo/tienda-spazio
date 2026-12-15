@@ -27,11 +27,11 @@ export default async function IncidentsPage({ searchParams }: { searchParams: SP
   return (
     <div>
       <Flash ok={sp.ok} error={sp.error} />
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="h1">Incidencias</h1>
         <Link href="/admin/incidencias/nueva" className="btn">Nueva incidencia</Link>
       </div>
-      <form className="mb-4 flex gap-2">
+      <form className="mb-4 flex flex-wrap gap-2">
         <EnumSelect group="incident_status" name="estado" defaultValue={estado} includeEmpty="Abiertas" className="input max-w-48" />
         <button className="btn-ghost">Filtrar</button>
       </form>

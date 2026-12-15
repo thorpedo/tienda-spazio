@@ -29,12 +29,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
   return (
     <div>
       <Flash ok={sp.ok} error={sp.error} />
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="h1">Productos</h1>
         <Link href="/admin/productos/nuevo" className="btn">Nuevo producto</Link>
       </div>
 
-      <form className="mb-4 flex gap-2">
+      <form className="mb-4 flex flex-wrap gap-2">
         <input className="input max-w-xs" name="q" defaultValue={q} placeholder="Buscar por nombre" />
         <select className="input max-w-44" name="estado" defaultValue={estado}>
           <option value="">Todos</option>

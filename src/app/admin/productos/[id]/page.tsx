@@ -35,7 +35,7 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
   return (
     <div className="max-w-5xl">
       <Flash ok={sp.ok} error={sp.error} />
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href="/admin/productos" className="text-xs text-stone-500 underline">← Productos</Link>
           <h1 className="h1">{product.name}</h1>
@@ -77,7 +77,7 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
         {variants.map((v) => (
           <div key={v.id} className="flex flex-wrap items-end gap-2 border-b border-line pb-3">
             <form action={upsertVariant.bind(null, id, v.id)} className="flex flex-1 flex-wrap items-end gap-2">
-              <Field label="SKU" className="w-36"><input className="input" name="sku" defaultValue={v.sku} required /></Field>
+              <Field label="SKU" className="w-full sm:w-36"><input className="input" name="sku" defaultValue={v.sku} required /></Field>
               <Field label="Opciones" className="min-w-48 flex-1"><input className="input" name="options" defaultValue={optionsToText(v.options)} /></Field>
               <Field label="Precio €" className="w-24"><input className="input" name="price" defaultValue={centsToInput(v.price_cents)} /></Field>
               <Field label="Stock mínimo" className="w-24"><input className="input" name="low_stock_threshold" type="number" min={0} defaultValue={v.low_stock_threshold} /></Field>
@@ -94,7 +94,7 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
           </div>
         ))}
         <form action={upsertVariant.bind(null, id, null)} className="flex flex-wrap items-end gap-2 pt-2">
-          <Field label="SKU" className="w-36"><input className="input" name="sku" required /></Field>
+          <Field label="SKU" className="w-full sm:w-36"><input className="input" name="sku" required /></Field>
           <Field label="Opciones" className="min-w-48 flex-1"><input className="input" name="options" placeholder="talla=L, color=Negro" /></Field>
           <Field label="Precio €" className="w-24"><input className="input" name="price" /></Field>
           <Field label="Stock mínimo" className="w-24"><input className="input" name="low_stock_threshold" type="number" min={0} defaultValue={2} /></Field>
@@ -106,7 +106,7 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
 
       <h2 className="h2">Imágenes</h2>
       <div className="card mb-8">
-        <div className="mb-4 grid grid-cols-3 gap-4 md:grid-cols-5">
+        <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
           {images.map((img, i) => (
             <div key={img.id} className="space-y-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}

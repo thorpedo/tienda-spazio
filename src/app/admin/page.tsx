@@ -32,7 +32,7 @@ export default async function AdminHome({ searchParams }: { searchParams: SP }) 
     <div>
       <Flash ok={sp.ok} error={sp.error} />
       <h1 className="h1 mb-6">Resumen</h1>
-      <div className="mb-10 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="mb-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         {tiles.map(([text, n, href]) => (
           <Link key={href} href={href} className="card hover:border-ink">
             <p className="text-3xl font-light">{n}</p>

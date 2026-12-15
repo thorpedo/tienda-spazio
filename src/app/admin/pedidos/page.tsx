@@ -28,7 +28,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: SP })
     <div>
       <Flash ok={sp.ok} error={sp.error} />
       <h1 className="h1 mb-6">Pedidos</h1>
-      <form className="mb-4 flex gap-2">
+      <form className="mb-4 flex flex-wrap gap-2">
         <input className="input max-w-xs" name="q" defaultValue={q} placeholder="Nº de pedido o email" />
         <EnumSelect group="order_status" name="estado" defaultValue={estado} includeEmpty="Todos" className="input max-w-48" />
         <button className="btn-ghost">Filtrar</button>
