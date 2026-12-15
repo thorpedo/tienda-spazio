@@ -79,6 +79,7 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
   if (!email || !address.name || !address.line1 || !address.postal_code || !address.city) {
     return { error: "Completa email, nombre y dirección" };
   }
+  if (fd.get("accept_terms") !== "1") return { error: "Tienes que aceptar los términos y condiciones" };
   if (!EMAIL_RE.test(email)) return { error: "Revisa el email" };
   if (!/^\d{5}$/.test(address.postal_code)) return { error: "El código postal debe tener 5 cifras" };
   if (address.phone && !/^[+\d][\d\s-]{5,19}$/.test(address.phone)) return { error: "Revisa el teléfono" };

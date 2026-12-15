@@ -66,7 +66,15 @@ export function CartView({ email }: { email: string }) {
         <input className="input" name="province" maxLength={100} placeholder="Provincia" />
         <input className="input" name="phone" maxLength={20} placeholder="Teléfono" />
         {state.error && <p className="text-sm text-red-700">{state.error}</p>}
-        <button className="btn w-full py-3" disabled={pending}>{pending ? "Enviando…" : "Hacer pedido"}</button>
+        <label className="flex items-start gap-2 text-xs text-stone-600">
+          <input type="checkbox" name="accept_terms" value="1" required className="mt-0.5" />
+          <span>
+            He leído y acepto los{" "}
+            <Link href="/terminos" target="_blank" className="underline">términos y condiciones</Link>, incluida la
+            información sobre el derecho de desistimiento.
+          </span>
+        </label>
+        <button className="btn w-full py-3" disabled={pending}>{pending ? "Enviando…" : "Pedido con obligación de pago"}</button>
         {!email && <p className="text-xs text-stone-500"><Link href="/login?next=/carrito" className="underline">Entra o crea una cuenta</Link> para seguir tus pedidos y pedir devoluciones.</p>}
       </form>
     </div>

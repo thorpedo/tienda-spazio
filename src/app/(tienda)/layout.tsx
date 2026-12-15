@@ -21,8 +21,9 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">{children}</main>
       <footer className="border-t border-line py-8 text-center text-xs tracking-widest text-stone-400 uppercase">
         <p>{settings.storeName}</p>
-        <nav className="mt-3 flex justify-center gap-6">
+        <nav className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2">
           <Link href="/aviso-legal" className="hover:text-ink">Aviso legal</Link>
+          <Link href="/terminos" className="hover:text-ink">Términos y condiciones</Link>
         </nav>
       </footer>
     </CartProvider>

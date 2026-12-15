@@ -4,8 +4,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { back } from "@/lib/flash";
-
-const RETURN_WINDOW_DAYS = 30;
+import { RETURN_WINDOW_DAYS } from "@/lib/legal";
 
 export async function requestReturn(orderId: string, fd: FormData) {
   const user = await requireUser();

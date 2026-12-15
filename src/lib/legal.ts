@@ -7,4 +7,9 @@ export const LEGAL = {
   website: "spazioenblanco.com",
   /** Fecha de la última actualización del texto. */
   updatedAt: "13 de diciembre de 2026",
+  /** Fecha de la última actualización de los términos y condiciones. */
+  termsUpdatedAt: "15 de diciembre de 2026",
 };
+
+/** Días que tiene el cliente para pedir una devolución desde la entrega (o el envío). */
+export const RETURN_WINDOW_DAYS = 30;
