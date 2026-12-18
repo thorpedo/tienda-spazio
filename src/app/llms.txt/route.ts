@@ -45,7 +45,7 @@ export async function GET() {
 
 > ${STORE_DESCRIPTION}
 
-Tienda online en español. Precios en euros con IVA incluido.
+Tienda online en español de artesanía y cursos. Precios en euros con IVA incluido.
 
 - Envíos: solo a direcciones de España. ${euros(SHIPPING_CENTS)} por pedido; gratis a partir de ${euros(FREE_SHIPPING_FROM_CENTS)}.
 - Devoluciones: ${RETURN_WINDOW_DAYS} días naturales desde la entrega.${settings?.contact_email ? `\n- Contacto: ${settings.contact_email}` : ""}

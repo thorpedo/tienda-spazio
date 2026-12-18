@@ -8,7 +8,7 @@ export const SITE_URL = `https://${LEGAL.website}`;
  * Descripción de la tienda para Google, redes sociales y buscadores con IA.
  * Debe decir en una o dos frases qué se vende y a quién: es lo que más pesa para salir en búsquedas.
  */
-export const STORE_DESCRIPTION = `Spazio en Blanco: tienda online con envíos a toda España. Envío gratis a partir de ${euros(FREE_SHIPPING_FROM_CENTS).replace(",00", "")} y devoluciones en ${RETURN_WINDOW_DAYS} días.`;
+export const STORE_DESCRIPTION = `Spazio en Blanco: artesanía y cursos. Tienda online con envíos a toda España, envío gratis a partir de ${euros(FREE_SHIPPING_FROM_CENTS).replace(",00", "")} y devoluciones en ${RETURN_WINDOW_DAYS} días.`;
 
 /** Etiqueta de metadatos para páginas privadas: que no salgan nunca en buscadores. */
 export const NO_INDEX = { index: false, follow: false } as const;
