@@ -6,8 +6,9 @@ import { Badge } from "@/components/badge";
 import { EnumSelect } from "@/components/select";
 import { euros, fecha, optionsLabel } from "@/lib/format";
 import { openIncident, requestReturn } from "../../actions";
+import { NO_INDEX } from "@/lib/seo";
 
-export const metadata = { title: "Pedido" };
+export const metadata = { title: "Pedido", robots: NO_INDEX };
 
 type Item = { id: string; product_name: string; options: Record<string, string>; quantity: number; unit_price_cents: number; total_cents: number };
 

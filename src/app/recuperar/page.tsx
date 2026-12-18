@@ -4,8 +4,9 @@ import { Flash, type SP } from "@/components/flash";
 import { getStoreSettings } from "@/lib/settings";
 import { Logo } from "@/components/logo";
 import { Captcha } from "@/components/captcha";
+import { NO_INDEX } from "@/lib/seo";
 
-export const metadata = { title: "Recuperar contraseña" };
+export const metadata = { title: "Recuperar contraseña", robots: NO_INDEX };
 
 export default async function RecoverPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;

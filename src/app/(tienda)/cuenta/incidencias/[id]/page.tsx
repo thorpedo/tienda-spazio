@@ -5,8 +5,9 @@ import { Flash, type SP } from "@/components/flash";
 import { Badge } from "@/components/badge";
 import { fecha } from "@/lib/format";
 import { customerReply } from "../../actions";
+import { NO_INDEX } from "@/lib/seo";
 
-export const metadata = { title: "Incidencia" };
+export const metadata = { title: "Incidencia", robots: NO_INDEX };
 
 export default async function CustomerIncident({ params, searchParams }: PageProps<"/cuenta/incidencias/[id]">) {
   const { id } = await params;

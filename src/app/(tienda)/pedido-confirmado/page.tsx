@@ -2,8 +2,9 @@ import Link from "next/link";
 import { ClearCart } from "@/components/cart";
 import type { SP } from "@/components/flash";
 import { getStoreSettings } from "@/lib/settings";
+import { NO_INDEX } from "@/lib/seo";
 
-export const metadata = { title: "Pedido recibido" };
+export const metadata = { title: "Pedido recibido", robots: NO_INDEX };
 
 // Pedidos con pago manual (transferencia). Los pagos por TPV terminan en /pago/resultado.
 export default async function Confirmed({ searchParams }: { searchParams: SP }) {

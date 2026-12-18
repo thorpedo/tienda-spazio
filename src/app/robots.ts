@@ -14,6 +14,7 @@ export default function robots(): MetadataRoute.Robots {
         "/cuenta",
         "/carrito",
         "/pedido-confirmado",
+        "/pago",
         "/login",
         "/recuperar",
         "/nueva-contrasena",

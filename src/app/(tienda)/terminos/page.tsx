@@ -3,7 +3,7 @@ import { getStoreSettings } from "@/lib/settings";
 import { LEGAL, RETURN_WINDOW_DAYS } from "@/lib/legal";
 import { euros, FREE_SHIPPING_FROM_CENTS, SHIPPING_CENTS } from "@/lib/format";
 
-export const metadata = { title: "Términos y condiciones" };
+export const metadata = { title: "Términos y condiciones", alternates: { canonical: "/terminos" } };
 
 /** Muestra el valor o, si falta, un marcador visible para rellenarlo. */
 function Dato({ value, falta }: { value: string | null | undefined; falta: string }) {
