@@ -3,8 +3,9 @@ import { requireEditor } from "@/lib/auth";
 import { signOut } from "@/app/login/actions";
 import { ROLE_LABELS } from "@/lib/roles";
 import { getStoreSettings } from "@/lib/settings";
+import { NO_INDEX } from "@/lib/seo";
 
-export const metadata = { title: "Backoffice" };
+export const metadata = { title: "Backoffice", robots: NO_INDEX };
 
 const nav = [
   ["/admin", "Resumen"],

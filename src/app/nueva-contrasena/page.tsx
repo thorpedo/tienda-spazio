@@ -7,8 +7,9 @@ import { NewPasswordInput } from "@/components/password-rules";
 import { getStoreSettings } from "@/lib/settings";
 import { getUser } from "@/lib/auth";
 import { Logo } from "@/components/logo";
+import { NO_INDEX } from "@/lib/seo";
 
-export const metadata = { title: "Nueva contraseña" };
+export const metadata = { title: "Nueva contraseña", robots: NO_INDEX };
 
 export default async function NewPasswordPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;

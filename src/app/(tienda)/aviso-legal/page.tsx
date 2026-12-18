@@ -1,7 +1,7 @@
 import { getStoreSettings } from "@/lib/settings";
 import { LEGAL } from "@/lib/legal";
 
-export const metadata = { title: "Aviso legal" };
+export const metadata = { title: "Aviso legal", alternates: { canonical: "/aviso-legal" } };
 
 /** Muestra el valor o, si falta, un marcador visible para rellenarlo. */
 function Dato({ value, falta }: { value: string | null | undefined; falta: string }) {

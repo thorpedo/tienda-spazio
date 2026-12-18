@@ -4,8 +4,9 @@ import { Flash, type SP } from "@/components/flash";
 import { getStoreSettings } from "@/lib/settings";
 import { Logo } from "@/components/logo";
 import { safePath } from "@/lib/safe-path";
+import { NO_INDEX } from "@/lib/seo";
 
-export const metadata = { title: "Acceder" };
+export const metadata = { title: "Acceder", robots: NO_INDEX };
 
 export default async function LoginPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;

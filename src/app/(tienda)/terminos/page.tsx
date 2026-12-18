@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadShippingTypes } from "@/lib/shipping-types";
 import { rateText } from "@/lib/shipping";
 
-export const metadata = { title: "Términos y condiciones" };
+export const metadata = { title: "Términos y condiciones", alternates: { canonical: "/terminos" } };
 
 /** Muestra el valor o, si falta, un marcador visible para rellenarlo. */
 function Dato({ value, falta }: { value: string | null | undefined; falta: string }) {

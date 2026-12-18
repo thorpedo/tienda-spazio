@@ -5,8 +5,9 @@ import { Flash, type SP } from "@/components/flash";
 import { Badge } from "@/components/badge";
 import { euros, fecha } from "@/lib/format";
 import { signOut } from "@/app/login/actions";
+import { NO_INDEX } from "@/lib/seo";
 
-export const metadata = { title: "Mi cuenta" };
+export const metadata = { title: "Mi cuenta", robots: NO_INDEX };
 
 export default async function Account({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
