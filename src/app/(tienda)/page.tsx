@@ -85,7 +85,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
     <>
       <JsonLd data={structured} />
       <Flash ok={sp.ok} error={sp.error} />
-      <h1 className="sr-only">{category ? `${category.name} · ${settings.storeName}` : `${settings.storeName}: tienda online`}</h1>
+      <h1 className="sr-only">{category ? `${category.name} · ${settings.storeName}` : `${settings.storeName}: artesanía y cursos`}</h1>
       {!!categories?.length && (
         <nav className="mb-6 flex flex-wrap gap-x-4 gap-y-2 text-xs uppercase tracking-widest sm:mb-8">
           <Link href="/" className={!cat ? "underline" : "text-stone-500"}>Todo</Link>
