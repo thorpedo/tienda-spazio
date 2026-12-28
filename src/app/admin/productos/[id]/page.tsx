@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
 import { centsToInput, imageUrl, optionsToText } from "@/lib/format";
 import { loadShippingTypes } from "@/lib/shipping-types";
+import { PhotoInput } from "@/components/photo-input";
 import { ProductFields } from "../product-form";
 import { deleteImage, deleteProduct, deleteVariant, makeCover, publishProduct, updateProduct, uploadImages, upsertVariant } from "../actions";
 
@@ -127,7 +128,7 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
           ))}
         </div>
         <form action={uploadImages.bind(null, id)} className="flex flex-wrap items-end gap-2">
-          <input type="file" name="images" accept="image/png,image/jpeg,image/webp" multiple className="text-sm" />
+          <PhotoInput name="images" multiple />
           <input className="input max-w-xs" name="alt" placeholder="Texto alternativo (opcional)" />
           <button className="btn">Subir</button>
         </form>
