@@ -1,3 +1,4 @@
+import { PhotoInput } from "@/components/photo-input";
 import { contentImageUrl, type ContentBlock } from "@/lib/content";
 
 /** Campos comunes de portada y agenda: título, texto, botón y foto. */
@@ -30,8 +31,8 @@ export function BlockFields({ block, titleRequired, maxBody }: { block?: Content
         <div className="min-w-0 flex-1 space-y-3">
           <label className="block">
             <span className="label">{block?.imagePath ? "Cambiar la foto" : "Foto (opcional)"}</span>
-            <input type="file" name="image" accept="image/png,image/jpeg,image/webp" className="max-w-full text-sm" />
-            <span className="mt-1 block text-xs text-stone-500">PNG, JPG o WEBP, máximo 5 MB.</span>
+            <PhotoInput name="image" />
+            <span className="mt-1 block text-xs text-stone-500">PNG, JPG o WEBP, máximo 4 MB.</span>
           </label>
           {block?.imagePath && (
             <label className="flex items-center gap-2 text-sm">
