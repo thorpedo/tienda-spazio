@@ -4,6 +4,10 @@ import { Flash, type SP } from "@/components/flash";
 import { BlockText } from "@/components/block-text";
 import { PRODUCT_CARD_COLUMNS, ProductGrid } from "@/components/product-grid";
 import { contentImageUrl, loadHome } from "@/lib/content";
+import { getStoreSettings } from "@/lib/settings";
+import { JsonLd, SITE_URL, storeJsonLd } from "@/lib/seo";
+
+export const metadata = { alternates: { canonical: "/" }, openGraph: { url: "/" } };
 
 const HOME_PRODUCTS = 4;
 
@@ -17,9 +21,24 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
     : { data: null };
   // El equipo recibe también las ocultas (RLS); aquí nunca se pintan.
   const visible = sections.filter((s) => s.isVisible);
+  const settings = await getStoreSettings();
+  // Datos estructurados: quién es la tienda y cuál es su web (Google y buscadores con IA los leen).
+  const structured = [
+    storeJsonLd(settings),
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#web`,
+      url: `${SITE_URL}/`,
+      name: settings.storeName,
+      inLanguage: "es-ES",
+      publisher: { "@id": `${SITE_URL}/#tienda` },
+    },
+  ];
 
   return (
     <>
+      <JsonLd data={structured} />
       <Flash ok={sp.ok} error={sp.error} />
 
       <section className={page.imagePath ? "grid items-center gap-8 md:grid-cols-2 md:gap-12" : "py-16 text-center sm:py-28"}>

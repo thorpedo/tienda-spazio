@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { imageUrl, optionsLabel } from "@/lib/format";
 import { getStoreSettings } from "@/lib/settings";
+import { loadShippingTypes, rateFor } from "@/lib/shipping-types";
 import { JsonLd, RETURN_POLICY, shippingDetails, SITE_URL } from "@/lib/seo";
 import { AddToCart } from "./add-to-cart";
 
@@ -55,7 +56,10 @@ export default async function ProductPage({ params }: PageProps<"/producto/[slug
     .sort((a, b) => a.position - b.position)
     .map((v) => ({ id: v.id, label: optionsLabel(v.options).replace(/^[^:]+: /, "").replace(/ · [^:]+: /g, " · "), priceCents: v.price_cents ?? p.base_price_cents, stock: v.stock_on_hand, sku: v.sku as string }));
 
-  const settings = await getStoreSettings();
+  const supabase = await createClient();
+  const [settings, shippingTypes] = await Promise.all([getStoreSettings(), loadShippingTypes(supabase).catch(() => null)]);
+  // Sin tarifas legibles no se publica precio de envío: nunca lo inventamos.
+  const rate = shippingTypes ? rateFor(shippingTypes, p.shipping_type_id ?? null) : null;
   const category = p.categories as { name: string; slug: string } | null;
   const url = `${SITE_URL}/producto/${encodeURIComponent(p.slug)}`;
   const brand = { "@type": "Brand", name: settings.storeName };
@@ -69,7 +73,7 @@ export default async function ProductPage({ params }: PageProps<"/producto/[slug
     availability: v.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     itemCondition: "https://schema.org/NewCondition",
     seller: { "@id": `${SITE_URL}/#tienda` },
-    shippingDetails: shippingDetails(v.priceCents),
+    ...(rate && { shippingDetails: shippingDetails(rate, v.priceCents) }),
     hasMerchantReturnPolicy: RETURN_POLICY,
   }));
 
@@ -93,10 +97,11 @@ export default async function ProductPage({ params }: PageProps<"/producto/[slug
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Inicio", item: `${SITE_URL}/` },
+        { "@type": "ListItem", position: 2, name: "Tienda", item: `${SITE_URL}/tienda` },
         ...(category
-          ? [{ "@type": "ListItem", position: 2, name: category.name, item: `${SITE_URL}/?categoria=${encodeURIComponent(category.slug)}` }]
+          ? [{ "@type": "ListItem", position: 3, name: category.name, item: `${SITE_URL}/tienda?categoria=${encodeURIComponent(category.slug)}` }]
           : []),
-        { "@type": "ListItem", position: category ? 3 : 2, name: p.name, item: url },
+        { "@type": "ListItem", position: category ? 4 : 3, name: p.name, item: url },
       ],
     },
   ];
@@ -112,13 +117,15 @@ export default async function ProductPage({ params }: PageProps<"/producto/[slug
         {!images.length && <div className="aspect-[3/4] bg-mist" />}
       </div>
       <div className="md:sticky md:top-10 md:self-start">
-        {category && (
-          <nav aria-label="Migas de pan" className="mb-3 text-xs uppercase tracking-widest text-stone-500">
-            <Link href="/" className="hover:text-ink">Inicio</Link>
-            <span className="mx-2">/</span>
-            <Link href={`/?categoria=${category.slug}`} className="hover:text-ink">{category.name}</Link>
-          </nav>
-        )}
+        <nav aria-label="Migas de pan" className="mb-3 text-xs uppercase tracking-widest text-stone-500">
+          <Link href="/tienda" className="hover:text-ink">Tienda</Link>
+          {category && (
+            <>
+              <span className="mx-2">/</span>
+              <Link href={`/tienda?categoria=${category.slug}`} className="hover:text-ink">{category.name}</Link>
+            </>
+          )}
+        </nav>
         <h1 className="mb-2 text-2xl font-light">{p.name}</h1>
         <AddToCart productName={p.name} slug={p.slug} image={images[0] ? imageUrl(images[0].storage_path) : undefined} variants={variants} />
         {p.description && <p className="mt-8 text-sm leading-relaxed whitespace-pre-line text-stone-700">{p.description}</p>}

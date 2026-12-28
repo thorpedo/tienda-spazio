@@ -3,7 +3,14 @@ import { BlockText } from "@/components/block-text";
 import { contentImageUrl, eventFrom } from "@/lib/content";
 import { eventDates, isoToMadrid, madridToIso } from "@/lib/format";
 
-export const metadata = { title: "Agenda", description: "Próximos cursos y eventos de Spazio en Blanco" };
+import { JsonLd, SITE_URL } from "@/lib/seo";
+
+export const metadata = {
+  title: "Agenda",
+  description: "Próximos cursos y eventos de Spazio en Blanco",
+  alternates: { canonical: "/agenda" },
+  openGraph: { url: "/agenda", title: "Agenda de cursos y eventos" },
+};
 
 /** Próximos eventos. Se editan en el backoffice: Agenda. */
 export default async function Agenda() {
@@ -19,9 +26,24 @@ export default async function Agenda() {
     .order("starts_at");
   if (error) throw new Error(`No se pudo leer la agenda: ${error.message}`);
   const events = data.map(eventFrom);
+  // Cada curso o evento como Event de schema.org: fecha, lugar y descripción para Google y las IAs.
+  const structured = events.map((e) => ({
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: e.title,
+    startDate: e.startsAt,
+    ...(e.endsAt && { endDate: e.endsAt }),
+    ...(e.body && { description: e.body }),
+    ...(e.imagePath && { image: contentImageUrl(e.imagePath) }),
+    ...(e.location && { location: { "@type": "Place", name: e.location, address: e.location } }),
+    eventStatus: "https://schema.org/EventScheduled",
+    organizer: { "@id": `${SITE_URL}/#tienda`, name: "Spazio en Blanco", url: `${SITE_URL}/` },
+    url: `${SITE_URL}/agenda`,
+  }));
 
   return (
     <>
+      {!!structured.length && <JsonLd data={structured} />}
       <h1 className="h1 mb-6 sm:mb-8">Agenda</h1>
       {!events.length && <p className="py-20 text-center text-sm text-stone-500">Ahora mismo no hay nada programado. Vuelve pronto.</p>}
       <div className="divide-y divide-line">

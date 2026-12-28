@@ -1,12 +1,8 @@
 import type { MetadataRoute } from "next";
-import { createClient } from "@supabase/supabase-js";
-import { LEGAL } from "@/lib/legal";
+import { publicClient, SITE_URL as BASE_URL } from "@/lib/seo";
 
 // Se regenera como mucho una vez por hora: los productos nuevos aparecen solos.
 export const revalidate = 3600;
-
-// Siempre el dominio principal, aunque la web también responda en tienda-spazio.vercel.app.
-const BASE_URL = `https://${LEGAL.website}`;
 
 /**
  * Índice para Google y otros buscadores: /sitemap.xml
@@ -15,11 +11,7 @@ const BASE_URL = `https://${LEGAL.website}`;
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Cliente anónimo sin cookies: solo ve lo que la RLS deja ver al público.
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  );
+  const supabase = publicClient();
 
   const [{ data: products }, { data: categories }] = await Promise.all([
     supabase.from("products").select("slug, updated_at").eq("status", "active").order("updated_at", { ascending: false }),
