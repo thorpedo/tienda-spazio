@@ -5,6 +5,8 @@ import { useActionState, useEffect, useState } from "react";
 import { useCart } from "@/components/cart";
 import { euros } from "@/lib/format";
 import { orderShipping } from "@/lib/shipping";
+import { includedTax } from "@/lib/tax";
+import { TaxRows } from "@/components/order-totals";
 import { placeOrder, type CheckoutState } from "./actions";
 import { quoteCart, type CartQuote } from "./quote";
 
@@ -44,6 +46,7 @@ export function CartView({ email, methods }: { email: string; methods: Methods }
   const subtotal = lines.reduce((s, l) => s + price(l) * l.quantity, 0);
   const { cents: shipping, applied } = orderShipping(lines.flatMap((l) => quote?.[l.variantId]?.rate ?? []), subtotal);
   const total = subtotal + shipping;
+  const tax = includedTax(lines.map((l) => ({ cents: price(l) * l.quantity, taxRate: quote?.[l.variantId]?.taxRate ?? 21 })), shipping);
 
   if (!lines.length) {
     return (
@@ -82,6 +85,7 @@ export function CartView({ email, methods }: { email: string; methods: Methods }
           <dt className="text-stone-500">{!applied ? "Envío" : /env[ií]o/i.test(applied.name) ? applied.name : `Envío (${applied.name})`}</dt>
           <dd className="text-right">{!quote ? (quoteFailed ? "No disponible" : "Calculando…") : shipping ? euros(shipping) : "Gratis"}</dd>
           <dt className="font-medium">Total (IVA incl.)</dt><dd className="text-right font-medium">{quote ? euros(total) : "…"}</dd>
+          {quote && <TaxRows taxCents={tax} totalCents={total} />}
         </dl>
         {applied && applied.freeFromCents !== null && <p className="mt-2 text-xs text-stone-500">Envío gratis a partir de {euros(applied.freeFromCents)}.</p>}
         {quoteFailed && <p className="mt-2 text-sm text-red-700">No se han podido calcular los gastos de envío. Recarga la página.</p>}

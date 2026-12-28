@@ -17,11 +17,11 @@ export default async function PayPage({ params }: PageProps<"/pago/[id]">) {
   const db = createAdminClient();
   const { data: attempt } = await db
     .from("payment_attempts")
-    .select("id, tpv_order, method, test_mode, amount_cents, status, orders!inner(number, status, subtotal_cents, shipping_cents)")
+    .select("id, tpv_order, method, test_mode, amount_cents, status, orders!inner(number, status, subtotal_cents, shipping_cents, tax_cents)")
     .eq("id", id)
     .maybeSingle();
   if (!attempt) notFound();
-  const order = attempt.orders as unknown as { number: number; status: string; subtotal_cents: number; shipping_cents: number };
+  const order = attempt.orders as unknown as { number: number; status: string; subtotal_cents: number; shipping_cents: number; tax_cents: number };
   if (attempt.status !== "pending" || order.status !== "pending") redirect(`/pago/resultado?a=${id}`);
 
   const config = tpvConfig(attempt.test_mode);
@@ -33,7 +33,7 @@ export default async function PayPage({ params }: PageProps<"/pago/[id]">) {
     tpvOrder: attempt.tpv_order,
     amountCents: attempt.amount_cents,
     method: attempt.method as "card" | "bizum",
-    description: `Pedido #${order.number}: productos ${eur(order.subtotal_cents)}, gastos de envio ${eur(order.shipping_cents)}`,
+    description: `Pedido #${order.number}: productos ${eur(order.subtotal_cents)}, gastos de envio ${eur(order.shipping_cents)}, IVA incluido ${eur(order.tax_cents)}`,
     merchantName: settings.storeName,
     ...(await attemptUrls(id)),
   });
@@ -42,7 +42,7 @@ export default async function PayPage({ params }: PageProps<"/pago/[id]">) {
     <div className="mx-auto max-w-md py-16 text-center">
       <h1 className="h1 mb-4">Te llevamos al pago</h1>
       <p className="mb-4 text-sm text-stone-600">Pedido #{order.number}</p>
-      <OrderTotals subtotalCents={order.subtotal_cents} shippingCents={order.shipping_cents} totalCents={attempt.amount_cents} />
+      <OrderTotals subtotalCents={order.subtotal_cents} shippingCents={order.shipping_cents} taxCents={order.tax_cents} totalCents={attempt.amount_cents} />
       <p className="mb-8 text-sm text-stone-600">Si no pasa nada en unos segundos, pulsa el botón.</p>
       <AutoSubmit action={form.action} fields={form.fields} />
     </div>

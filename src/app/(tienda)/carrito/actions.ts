@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { orderShipping } from "@/lib/shipping";
+import { includedTax } from "@/lib/tax";
 import { loadShippingTypes, rateFor } from "@/lib/shipping-types";
 import { availableMethods, createAttempt, loadPaymentSettings } from "@/lib/payments";
 import { MAX_LINES, UUID_RE } from "./limits";
@@ -140,7 +141,7 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
     return { error: "Han cambiado los precios o los gastos de envío. Revisa el nuevo total y vuelve a confirmar." };
   }
   // Precios con IVA incluido: desglosamos el impuesto contenido
-  const tax = Math.round(items.reduce((s, i) => s + (i.unit_price_cents * i.quantity * i.tax_rate) / (100 + i.tax_rate), 0) + (shipping * 21) / 121);
+  const tax = includedTax(items.map((i) => ({ cents: i.unit_price_cents * i.quantity, taxRate: i.tax_rate })), shipping);
   const user = await getUser();
 
   const { data: order, error: oErr } = await db
