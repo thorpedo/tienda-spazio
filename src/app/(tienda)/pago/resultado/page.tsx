@@ -55,7 +55,7 @@ export default async function PaymentResult({ searchParams }: { searchParams: SP
           El pago llegó cuando algún artículo ya se había agotado. Te hemos devuelto el importe automáticamente
           (puede tardar unos días en verse en tu cuenta). Disculpa las molestias.
         </p>
-        <Link href="/" className="text-sm underline">Volver a la tienda</Link>
+        <Link href="/tienda" className="text-sm underline">Volver a la tienda</Link>
       </Box>
     );
   }

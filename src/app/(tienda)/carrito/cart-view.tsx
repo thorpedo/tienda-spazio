@@ -52,7 +52,7 @@ export function CartView({ email, methods }: { email: string; methods: Methods }
     return (
       <div className="py-20 text-center text-sm">
         <p className="mb-4 text-stone-500">Tu carrito está vacío.</p>
-        <Link href="/" className="underline">Seguir comprando</Link>
+        <Link href="/tienda" className="underline">Seguir comprando</Link>
       </div>
     );
   }

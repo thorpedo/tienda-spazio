@@ -25,10 +25,13 @@ const TABLES: Record<string, string> = {
   user_roles: "Equipo",
   store_settings: "Ajustes",
   shipping_types: "Envíos",
+  home_page: "Portada",
+  home_sections: "Secciones de portada",
+  events: "Agenda",
 };
 
 const ACTIONS: Record<string, string> = { INSERT: "Crea", UPDATE: "Cambia", DELETE: "Borra" };
-const ROLES: Record<string, string> = { admin: "Administrador", staff: "Equipo", cliente: "Cliente", sistema: "Sistema" };
+const ROLES: Record<string, string> = { admin: "Administrador", staff: "Equipo", editor: "Editor", cliente: "Cliente", sistema: "Sistema" };
 
 /** Enlace a la ficha del registro en el backoffice, si existe. */
 function recordHref(table: string, id: string | null, changes: Record<string, unknown> | null) {
@@ -40,6 +43,8 @@ function recordHref(table: string, id: string | null, changes: Record<string, un
     case "returns": return `/admin/devoluciones/${id}`;
     case "incidents": return `/admin/incidencias/${id}`;
     case "products": return `/admin/productos/${id}`;
+    case "events": return `/admin/agenda/${id}`;
+    case "home_page": case "home_sections": return "/admin/portada";
     default: return null;
   }
 }

@@ -18,6 +18,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // El catálogo estaba en la portada: los enlaces antiguos a una categoría siguen funcionando.
+  async redirects() {
+    return [{ source: "/", has: [{ type: "query", key: "categoria" }], destination: "/tienda", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

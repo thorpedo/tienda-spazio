@@ -1,57 +1,63 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
-import { euros, imageUrl } from "@/lib/format";
+import { BlockText } from "@/components/block-text";
+import { PRODUCT_CARD_COLUMNS, ProductGrid } from "@/components/product-grid";
+import { contentImageUrl, loadHome } from "@/lib/content";
 
+const HOME_PRODUCTS = 4;
+
+/** Página de inicio. Textos, fotos y secciones se editan en el backoffice: Portada. */
 export default async function Home({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const cat = typeof sp.categoria === "string" ? sp.categoria : "";
   const supabase = await createClient();
-  const { data: categories } = await supabase.from("categories").select("id, name, slug").order("position");
-  const catId = categories?.find((c) => c.slug === cat)?.id;
-  let query = supabase
-    .from("products")
-    .select("id, name, slug, base_price_cents, compare_at_cents, product_images(storage_path, alt, position), product_variants(stock_on_hand, is_active)")
-    .eq("status", "active")
-    .order("created_at", { ascending: false });
-  if (catId) query = query.eq("category_id", catId);
-  const productsRes = await query;
-  const products = productsRes.data ?? [];
+  const { page, sections } = await loadHome(supabase);
+  const { data: products } = page.showProducts
+    ? await supabase.from("products").select(PRODUCT_CARD_COLUMNS).eq("status", "active").order("created_at", { ascending: false }).limit(HOME_PRODUCTS)
+    : { data: null };
+  // El equipo recibe también las ocultas (RLS); aquí nunca se pintan.
+  const visible = sections.filter((s) => s.isVisible);
 
   return (
     <>
       <Flash ok={sp.ok} error={sp.error} />
-      {!!categories?.length && (
-        <nav className="mb-6 flex flex-wrap gap-x-4 gap-y-2 text-xs uppercase tracking-widest sm:mb-8">
-          <Link href="/" className={!cat ? "underline" : "text-stone-500"}>Todo</Link>
-          {categories.map((c) => (
-            <Link key={c.id} href={`/?categoria=${c.slug}`} className={cat === c.slug ? "underline" : "text-stone-500"}>{c.name}</Link>
-          ))}
-        </nav>
+
+      <section className={page.imagePath ? "grid items-center gap-8 md:grid-cols-2 md:gap-12" : "py-16 text-center sm:py-28"}>
+        {page.imagePath && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={contentImageUrl(page.imagePath)} alt={page.imageAlt ?? ""} fetchPriority="high" className="aspect-[4/5] w-full bg-mist object-cover md:order-2" />
+        )}
+        <div>
+          <h1 className="text-4xl font-light tracking-tight break-words sm:text-6xl">{page.title}</h1>
+          <BlockText block={page} className={`mt-5 text-stone-600 ${page.imagePath ? "" : "mx-auto max-w-xl"}`} buttonClass="btn mt-8 px-6 py-3" />
+        </div>
+      </section>
+
+      {visible.map((s, i) => (
+        <section
+          key={s.id}
+          className={`mt-16 sm:mt-24 ${s.imagePath ? "grid items-center gap-8 md:grid-cols-2 md:gap-12" : "mx-auto max-w-2xl text-center"}`}
+        >
+          {s.imagePath && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={contentImageUrl(s.imagePath)} alt={s.imageAlt ?? ""} loading="lazy" className={`aspect-[4/3] w-full bg-mist object-cover ${i % 2 ? "md:order-2" : ""}`} />
+          )}
+          <div>
+            {s.title && <h2 className="text-2xl font-light tracking-tight break-words sm:text-3xl">{s.title}</h2>}
+            <BlockText block={s} className="mt-4 text-sm leading-relaxed text-stone-600" buttonClass="btn-ghost mt-6 px-5 py-2.5" />
+          </div>
+        </section>
+      ))}
+
+      {!!products?.length && (
+        <section className="mt-16 sm:mt-24">
+          <div className="mb-6 flex items-baseline justify-between gap-4">
+            <h2 className="text-2xl font-light tracking-tight">{page.productsTitle ?? "Productos"}</h2>
+            <Link href="/tienda" className="shrink-0 text-sm underline">Ver todo</Link>
+          </div>
+          <ProductGrid products={products} />
+        </section>
       )}
-      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4">
-        {products.map((p) => {
-          const cover = [...(p.product_images ?? [])].sort((a, b) => a.position - b.position)[0];
-          const soldOut = !(p.product_variants ?? []).some((v: { stock_on_hand: number; is_active: boolean }) => v.is_active && v.stock_on_hand > 0);
-          return (
-            <Link key={p.id} href={`/producto/${p.slug}`} className="group">
-              <div className="relative aspect-[3/4] overflow-hidden bg-mist">
-                {cover && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={imageUrl(cover.storage_path)} alt={cover.alt ?? p.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                )}
-                {soldOut && <span className="absolute top-2 left-2 bg-white px-2 py-1 text-[10px] uppercase tracking-widest">Agotado</span>}
-              </div>
-              <p className="mt-3 text-sm">{p.name}</p>
-              <p className="text-sm text-stone-500">
-                {p.compare_at_cents && <span className="mr-2 line-through">{euros(p.compare_at_cents)}</span>}
-                {euros(p.base_price_cents)}
-              </p>
-            </Link>
-          );
-        })}
-      </div>
-      {!products.length && <p className="py-20 text-center text-sm text-stone-500">Pronto habrá productos aquí.</p>}
     </>
   );
 }
