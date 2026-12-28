@@ -2,11 +2,11 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { back } from "@/lib/flash";
 import { CONTENT_BUCKET, validHref } from "@/lib/content";
+import { MAX_PHOTO_BYTES } from "@/lib/photo-limits";
 
 // Lo que comparten los formularios de Portada y Agenda. `path` es la pantalla a la que se vuelve si algo falla.
 
 const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export function text(path: string, fd: FormData, name: string, max: number, label: string) {
   // Los navegadores envían los saltos de línea como \r\n y maxLength los cuenta como uno.
@@ -37,7 +37,7 @@ export async function uploadPhoto(path: string, db: SupabaseClient, fd: FormData
   if (!(file instanceof File) || file.size === 0) return null;
   const ext = IMAGE_TYPES[file.type];
   if (!ext) back(path, { error: "La foto tiene que ser PNG, JPG o WEBP" });
-  if (file.size > MAX_IMAGE_BYTES) back(path, { error: "La foto no puede pasar de 5 MB" });
+  if (file.size > MAX_PHOTO_BYTES) back(path, { error: "La foto no puede pasar de 4 MB" });
   const filePath = `${crypto.randomUUID()}.${ext}`;
   const { error } = await db.storage.from(CONTENT_BUCKET).upload(filePath, file, { contentType: file.type });
   if (error) back(path, { error: `No se pudo subir la foto: ${error.message}` });

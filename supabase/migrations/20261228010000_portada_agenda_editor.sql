@@ -119,7 +119,7 @@ grant all on public.home_page, public.home_sections, public.events to service_ro
 
 -- Fotos de la portada y la agenda: se ven por su URL pública; solo quien las edita las sube o borra.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('content-images', 'content-images', true, 5242880, array['image/png', 'image/jpeg', 'image/webp'])
+values ('content-images', 'content-images', true, 4194304, array['image/png', 'image/jpeg', 'image/webp'])
 on conflict (id) do nothing;
 create policy "content-images: editor lista" on storage.objects
   for select to authenticated using (bucket_id = 'content-images' and (select public.can_edit_content()));
