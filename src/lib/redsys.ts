@@ -59,6 +59,67 @@ export function tpvConfig(test: boolean): TpvConfig | null {
 }
 
 // ---------------------------------------------------------------------
+// Estado de las credenciales para el backoffice (sin valores completos)
+// ---------------------------------------------------------------------
+export type CredentialStatus = {
+  name: string;
+  label: string;
+  /** Valor enmascarado, o null si la variable falta */
+  masked: string | null;
+  /** Aviso si el valor no tiene el formato esperado */
+  warning: string | null;
+};
+
+/** Deja ver solo los 4 últimos caracteres, y ninguno si el valor es demasiado corto para esconder el resto. */
+function mask(value: string) {
+  return value.length >= 8 ? `••••••••${value.slice(-4)}` : "••••••••";
+}
+
+function secretKeyWarning(value: string, test: boolean) {
+  // Redsys da la clave en base64: 24 bytes (3DES), es decir, 32 caracteres.
+  if (!/^[A-Za-z0-9+/]{32}$/.test(value)) {
+    return `No parece una clave SHA-256 de Redsys: debe tener 32 caracteres (letras, números, + y /) y esta tiene ${value.length}`;
+  }
+  if (!test && value === PUBLIC_SANDBOX.secretKey) {
+    return "Es la clave pública de pruebas de Redsys: el banco rechazará los cobros reales";
+  }
+  return null;
+}
+
+/**
+ * Qué variables del TPV están puestas en el modo pedido. Los valores salen ya
+ * enmascarados de aquí: el completo no debe llegar nunca al navegador.
+ */
+export function credentialStatus(test: boolean): CredentialStatus[] {
+  const prefix = test ? "GETNET_TEST_" : "GETNET_";
+  const merchantCode = env(`${prefix}MERCHANT_CODE`);
+  const terminal = env(`${prefix}TERMINAL`);
+  const secretKey = env(`${prefix}SECRET_KEY`);
+  const terminalOk = /^\d{1,3}$/.test(terminal);
+  return [
+    {
+      name: `${prefix}MERCHANT_CODE`,
+      label: "Número de comercio (FUC)",
+      masked: merchantCode ? mask(merchantCode) : null,
+      warning: merchantCode && !/^\d{9}$/.test(merchantCode) ? "Debe tener 9 cifras" : null,
+    },
+    {
+      name: `${prefix}TERMINAL`,
+      label: "Terminal",
+      // No es secreto y son 1 a 3 cifras: se ve entero, salvo que se haya pegado aquí otra cosa.
+      masked: terminal ? (terminalOk ? terminal : mask(terminal)) : null,
+      warning: terminal && !terminalOk ? "Debe ser un número de 1 a 3 cifras" : null,
+    },
+    {
+      name: `${prefix}SECRET_KEY`,
+      label: "Clave secreta (SHA-256)",
+      masked: secretKey ? mask(secretKey) : null,
+      warning: secretKey ? secretKeyWarning(secretKey, test) : null,
+    },
+  ];
+}
+
+// ---------------------------------------------------------------------
 // Firma HMAC_SHA256_V1
 // ---------------------------------------------------------------------
 export const SIGNATURE_VERSION = "HMAC_SHA256_V1";
