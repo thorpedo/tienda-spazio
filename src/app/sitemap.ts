@@ -10,7 +10,7 @@ const BASE_URL = `https://${LEGAL.website}`;
 
 /**
  * Índice para Google y otros buscadores: /sitemap.xml
- * Solo páginas públicas de la tienda (inicio, categorías, productos activos y textos legales).
+ * Solo páginas públicas de la tienda (inicio, tienda, agenda, categorías, productos activos y textos legales).
  * Nada de /admin, /cuenta, /carrito ni /login.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -30,8 +30,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: `${BASE_URL}/`, lastModified: lastProductChange, changeFrequency: "daily", priority: 1 },
+    { url: `${BASE_URL}/tienda`, lastModified: lastProductChange, changeFrequency: "daily", priority: 0.9 },
+    { url: `${BASE_URL}/agenda`, changeFrequency: "weekly", priority: 0.7 },
     ...(categories ?? []).map((c) => ({
-      url: `${BASE_URL}/?categoria=${encodeURIComponent(c.slug)}`,
+      url: `${BASE_URL}/tienda?categoria=${encodeURIComponent(c.slug)}`,
       lastModified: lastProductChange,
       changeFrequency: "weekly" as const,
       priority: 0.7,

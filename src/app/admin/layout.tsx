@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { requireStaff } from "@/lib/auth";
+import { requireEditor } from "@/lib/auth";
 import { signOut } from "@/app/login/actions";
+import { ROLE_LABELS } from "@/lib/roles";
 import { getStoreSettings } from "@/lib/settings";
 
 export const metadata = { title: "Backoffice" };
 
 const nav = [
   ["/admin", "Resumen"],
+  ["/admin/portada", "Portada"],
+  ["/admin/agenda", "Agenda"],
   ["/admin/productos", "Productos"],
   ["/admin/stock", "Stock"],
   ["/admin/pedidos", "Pedidos"],
@@ -16,10 +19,12 @@ const nav = [
   ["/admin/equipo", "Equipo"],
 ] as const;
 
+const EDITOR_PATHS: string[] = ["/admin/portada", "/admin/agenda"];
+
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-  const staff = await requireStaff();
+  const staff = await requireEditor();
   const settings = await getStoreSettings();
-  const links = staff.role === "admin" ? [...nav, ["/admin/auditoria", "Auditoría"] as const, ["/admin/ajustes", "Ajustes"] as const] : nav;
+  const links = staff.role === "editor" ? nav.filter(([href]) => EDITOR_PATHS.includes(href)) : staff.role === "admin" ? [...nav, ["/admin/auditoria", "Auditoría"] as const, ["/admin/ajustes", "Ajustes"] as const] : nav;
   return (
     <div className="flex min-h-screen flex-col bg-mist md:flex-row">
       <aside className="w-full shrink-0 border-b border-line bg-white px-4 pt-4 md:w-56 md:border-r md:border-b-0 md:p-5">
@@ -41,9 +46,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         </nav>
         <div className="hidden border-t border-line pt-4 text-xs text-stone-500 md:mt-10 md:block">
           <p className="truncate">{staff.email}</p>
-          <p className="mb-3">{staff.role === "admin" ? "Administrador" : "Equipo"}</p>
+          <p className="mb-3">{ROLE_LABELS[staff.role]}</p>
           <Link href="/" className="mb-2 block underline">
-            Ver tienda
+            Ver la web
           </Link>
           <form action={signOut}>
             <button className="underline">Cerrar sesión</button>

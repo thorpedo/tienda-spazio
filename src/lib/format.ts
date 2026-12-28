@@ -23,6 +23,39 @@ export function fecha(value: string | null | undefined, withTime = true) {
   }).format(new Date(value));
 }
 
+/** Diferencia en ms entre la hora de Madrid y UTC en un instante dado (1 h en invierno, 2 h en verano). */
+function madridOffset(ms: number) {
+  const parts = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "medium", timeZone: "Europe/Madrid" }).format(new Date(ms));
+  return Date.parse(`${parts.replace(" ", "T")}Z`) - Math.floor(ms / 1000) * 1000;
+}
+
+/** Valor de un <input type="datetime-local"> en hora de Madrid -> ISO en UTC, o null si no es una fecha. */
+export function madridToIso(local: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
+  const asUtc = Date.parse(`${local}:00Z`);
+  if (Number.isNaN(asUtc)) return null;
+  const guess = asUtc - madridOffset(asUtc);
+  return new Date(asUtc - madridOffset(guess)).toISOString();
+}
+
+/** ISO -> "2027-01-15T18:30" en hora de Madrid, para <input type="datetime-local">. */
+export function isoToMadrid(iso: string) {
+  const ms = Date.parse(iso);
+  return new Date(ms + madridOffset(ms)).toISOString().slice(0, 16);
+}
+
+/** "viernes, 15 de enero de 2027, 18:30–20:30", o las dos fechas completas si acaba otro día. */
+export function eventDates(startsAt: string, endsAt: string | null) {
+  const day = new Intl.DateTimeFormat("es-ES", { dateStyle: "full", timeZone: "Europe/Madrid" });
+  const time = new Intl.DateTimeFormat("es-ES", { timeStyle: "short", timeZone: "Europe/Madrid" });
+  const start = new Date(startsAt);
+  const first = `${day.format(start)}, ${time.format(start)}`;
+  if (!endsAt) return first;
+  const end = new Date(endsAt);
+  if (day.format(start) === day.format(end)) return `${first}–${time.format(end)}`;
+  return `${first} – ${day.format(end)}, ${time.format(end)}`;
+}
+
 export function slugify(s: string) {
   return s
     .normalize("NFD")

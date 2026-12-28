@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
 import { fecha } from "@/lib/format";
 import { addMember, createMember, removeMember } from "./actions";
+import { isRole, ROLE_LABELS } from "@/lib/roles";
 import { NewPasswordInput } from "@/components/password-rules";
 
 export const metadata = { title: "Equipo" };
@@ -27,7 +28,7 @@ export default async function TeamPage({ searchParams }: { searchParams: SP }) {
             {(roles ?? []).map((r) => (
               <tr key={r.user_id}>
                 <td>{emailOf(r.user_id)}</td>
-                <td>{r.role === "admin" ? "Administrador" : "Equipo"}</td>
+                <td>{isRole(r.role) ? ROLE_LABELS[r.role] : r.role}</td>
                 <td>{fecha(r.created_at, false)}</td>
                 <td className="text-right">
                   {r.user_id !== me.id && (
@@ -51,7 +52,7 @@ export default async function TeamPage({ searchParams }: { searchParams: SP }) {
           </div>
           <div>
             <label className="label" htmlFor="new-role">Rol</label>
-            <select className="input" id="new-role" name="role" defaultValue="admin"><option value="admin">Administrador</option><option value="staff">Equipo</option></select>
+            <select className="input" id="new-role" name="role" defaultValue="admin"><RoleOptions /></select>
           </div>
         </div>
         <div>
@@ -65,11 +66,15 @@ export default async function TeamPage({ searchParams }: { searchParams: SP }) {
         <div className="flex-1"><span className="label">Email (ya registrado en la tienda)</span><input className="input" name="email" type="email" required /></div>
         <div>
           <span className="label">Rol</span>
-          <select className="input" name="role" defaultValue="staff"><option value="staff">Equipo</option><option value="admin">Administrador</option></select>
+          <select className="input" name="role" defaultValue="staff"><RoleOptions /></select>
         </div>
         <button className="btn">Dar acceso</button>
       </form>
-      <p className="mt-3 text-xs text-stone-500">Equipo: gestiona productos, stock, pedidos y postventa. Administrador: además gestiona el equipo.</p>
+      <p className="mt-3 text-xs text-stone-500">Equipo: gestiona productos, stock, pedidos y postventa. Administrador: además gestiona el equipo y los ajustes. Editor: solo puede cambiar la portada y la agenda de la web.</p>
     </div>
   );
+}
+
+function RoleOptions() {
+  return Object.entries(ROLE_LABELS).map(([value, text]) => <option key={value} value={value}>{text}</option>);
 }

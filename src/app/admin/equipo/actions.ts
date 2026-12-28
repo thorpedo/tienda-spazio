@@ -4,12 +4,14 @@ import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { back } from "@/lib/flash";
+import { isRole, ROLE_LABELS } from "@/lib/roles";
 import { authPasswordMessage, passwordError } from "@/lib/password";
 
 export async function addMember(fd: FormData) {
   await requireAdmin();
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
-  const role = fd.get("role") === "admin" ? "admin" : "staff";
+  const role = fd.get("role");
+  if (!isRole(role)) back("/admin/equipo", { error: "Elige un rol" });
   // Buscar el usuario por email requiere la clave secreta (auth.users no es accesible con RLS).
   const admin = createAdminClient();
   const { data, error } = await admin.auth.admin.listUsers({ perPage: 1000 });
@@ -20,7 +22,7 @@ export async function addMember(fd: FormData) {
   const supabase = await createClient();
   const { error: e2 } = await supabase.from("user_roles").upsert({ user_id: user.id, role });
   if (e2) back("/admin/equipo", { error: e2.message });
-  back("/admin/equipo", { ok: `${email} añadido como ${role === "admin" ? "administrador" : "equipo"}` });
+  back("/admin/equipo", { ok: `${email} añadido como ${ROLE_LABELS[role].toLowerCase()}` });
 }
 
 /**
@@ -31,7 +33,8 @@ export async function createMember(fd: FormData) {
   await requireAdmin();
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const password = String(fd.get("password") ?? "");
-  const role = fd.get("role") === "admin" ? "admin" : "staff";
+  const role = fd.get("role");
+  if (!isRole(role)) back("/admin/equipo", { error: "Elige un rol" });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) back("/admin/equipo", { error: "Escribe un email válido" });
   const weak = passwordError(password);
   if (weak) back("/admin/equipo", { error: weak });
@@ -53,7 +56,7 @@ export async function createMember(fd: FormData) {
     back("/admin/equipo", { error: e2.message });
   }
   back("/admin/equipo", {
-    ok: `Cuenta ${email} creada como ${role === "admin" ? "administrador" : "equipo"}. Pásale la contraseña por un canal seguro.`,
+    ok: `Cuenta ${email} creada como ${ROLE_LABELS[role].toLowerCase()}. Pásale la contraseña por un canal seguro.`,
   });
 }
 
