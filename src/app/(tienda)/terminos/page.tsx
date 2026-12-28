@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { getStoreSettings } from "@/lib/settings";
 import { LEGAL, RETURN_WINDOW_DAYS } from "@/lib/legal";
-import { euros, FREE_SHIPPING_FROM_CENTS, SHIPPING_CENTS } from "@/lib/format";
+import { createClient } from "@/lib/supabase/server";
+import { loadShippingTypes } from "@/lib/shipping-types";
+import { rateText } from "@/lib/shipping";
 
 export const metadata = { title: "Términos y condiciones" };
 
@@ -13,6 +15,8 @@ function Dato({ value, falta }: { value: string | null | undefined; falta: strin
 
 export default async function TerminosPage() {
   const s = await getStoreSettings();
+  // Si no se pueden leer las tarifas, el resto de las condiciones se sigue viendo
+  const envios = await loadShippingTypes(await createClient()).catch(() => []);
   const titular = <Dato value={s.legalName} falta="Razón social: rellénala en Ajustes → Datos fiscales" />;
   const email = s.contactEmail ? (
     <a href={`mailto:${s.contactEmail}`} className="underline">{s.contactEmail}</a>
@@ -96,10 +100,15 @@ export default async function TerminosPage() {
       <section>
         <h2 className="h2">6. Envíos</h2>
         <p className="mb-3">
-          Por ahora solo enviamos a direcciones de España. Los gastos de envío son de{" "}
-          {euros(SHIPPING_CENTS)} (IVA incluido) y el envío es gratuito para pedidos a partir de{" "}
-          {euros(FREE_SHIPPING_FROM_CENTS)}.
+          Por ahora solo enviamos a direcciones de España. Los gastos de envío dependen del producto y se muestran en
+          el carrito antes de confirmar el pedido. Si un pedido lleva productos con distintos tipos de envío, se cobra
+          un solo envío, el de mayor importe.{envios.length > 0 && " Tarifas (IVA incluido):"}
         </p>
+        {envios.length > 0 && (
+          <ul className="mb-3 list-disc space-y-1 pl-5">
+            {envios.map((e) => <li key={e.id}>{e.name}: {rateText(e)}.</li>)}
+          </ul>
+        )}
         <p>
           Preparamos los pedidos en cuanto se confirma el pago. Salvo que se indique otro plazo, la entrega se hará
           como máximo en 30 días naturales desde la confirmación del pedido. Si no pudiéramos cumplir ese plazo te lo

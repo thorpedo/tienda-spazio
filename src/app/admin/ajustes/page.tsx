@@ -29,6 +29,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
         <span aria-hidden>→</span>
       </Link>
 
+      <Link href="/admin/ajustes/envios" className="card mb-6 flex items-center justify-between hover:bg-mist">
+        <span>
+          <span className="h2 mb-1 block">Envíos</span>
+          <span className="text-sm text-stone-500">Tipos de envío, precios y envío gratis</span>
+        </span>
+        <span aria-hidden>→</span>
+      </Link>
+
       <section className="card mb-6">
         <h2 className="h2">Logo</h2>
         <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">

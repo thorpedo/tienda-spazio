@@ -5,15 +5,15 @@ import { clientIp } from "@/lib/client-ip";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { FREE_SHIPPING_FROM_CENTS, SHIPPING_CENTS } from "@/lib/format";
+import { orderShipping } from "@/lib/shipping";
+import { loadShippingTypes, rateFor } from "@/lib/shipping-types";
 import { availableMethods, createAttempt, loadPaymentSettings } from "@/lib/payments";
+import { MAX_LINES, UUID_RE } from "./limits";
 
 export type CheckoutState = { error?: string };
 
-const MAX_LINES = 20;
 const MAX_QTY_PER_VARIANT = 10;
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Texto del formulario recortado y con longitud máxima. */
 function field(fd: FormData, name: string, max: number) {
@@ -100,20 +100,28 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
   }
   const { data: variants, error } = await db
     .from("product_variants")
-    .select("id, sku, options, price_cents, stock_on_hand, is_active, products!inner(name, status, base_price_cents, tax_rate)")
+    .select("id, sku, options, price_cents, stock_on_hand, is_active, products!inner(name, status, base_price_cents, tax_rate, shipping_type_id)")
     .in("id", lines.map((l) => l.variantId));
   if (error) return { error: "No se pudo comprobar el carrito, inténtalo de nuevo" };
 
+  const types = await loadShippingTypes(db).catch((e) => {
+    console.error("placeOrder", e);
+    return null;
+  });
+  if (!types) return { error: "No se pudieron calcular los gastos de envío, inténtalo de nuevo" };
+
   const items = [];
+  const rates = [];
   for (const line of lines) {
     const v = variants?.find((x) => x.id === line.variantId);
-    const product = v?.products as unknown as { name: string; status: string; base_price_cents: number; tax_rate: number } | undefined;
+    const product = v?.products as unknown as { name: string; status: string; base_price_cents: number; tax_rate: number; shipping_type_id: string | null } | undefined;
     if (!v || !product || !v.is_active || product.status !== "active") {
       return { error: "Algún artículo del carrito ya no está disponible" };
     }
     if (v.stock_on_hand < line.quantity) {
       return { error: `Solo quedan ${v.stock_on_hand} uds. de ${product.name}` };
     }
+    rates.push(rateFor(types, product.shipping_type_id));
     items.push({
       variant_id: v.id,
       product_name: product.name,
@@ -126,7 +134,11 @@ export async function placeOrder(_prev: CheckoutState, fd: FormData): Promise<Ch
   }
 
   const subtotal = items.reduce((s, i) => s + i.unit_price_cents * i.quantity, 0);
-  const shipping = subtotal >= FREE_SHIPPING_FROM_CENTS ? 0 : SHIPPING_CENTS;
+  const { cents: shipping } = orderShipping(rates, subtotal);
+  // Nunca cobramos un total distinto del que el cliente tenía en pantalla
+  if (Number(fd.get("expected_total") || NaN) !== subtotal + shipping) {
+    return { error: "Han cambiado los precios o los gastos de envío. Revisa el nuevo total y vuelve a confirmar." };
+  }
   // Precios con IVA incluido: desglosamos el impuesto contenido
   const tax = Math.round(items.reduce((s, i) => s + (i.unit_price_cents * i.quantity * i.tax_rate) / (100 + i.tax_rate), 0) + (shipping * 21) / 121);
   const user = await getUser();

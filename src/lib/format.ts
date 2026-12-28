@@ -1,6 +1,3 @@
-export const SHIPPING_CENTS = Number(process.env.NEXT_PUBLIC_SHIPPING_CENTS ?? 495);
-export const FREE_SHIPPING_FROM_CENTS = Number(process.env.NEXT_PUBLIC_FREE_SHIPPING_FROM_CENTS ?? 6000);
-
 export function euros(cents: number | null | undefined) {
   return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format((cents ?? 0) / 100);
 }

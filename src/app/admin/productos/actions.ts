@@ -18,6 +18,7 @@ function productFields(fd: FormData) {
     description: String(fd.get("description") ?? "").trim() || null,
     status: String(fd.get("status") || "draft"),
     category_id: String(fd.get("category_id") || "") || null,
+    shipping_type_id: String(fd.get("shipping_type_id") || "") || null,
     base_price_cents: toCents(fd.get("price")) ?? 0,
     compare_at_cents: toCents(fd.get("compare_at")),
     tax_rate: Number(String(fd.get("tax_rate") || "21").replace(",", ".")),

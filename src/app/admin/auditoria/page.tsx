@@ -24,6 +24,7 @@ const TABLES: Record<string, string> = {
   stock_movements: "Movimientos de stock",
   user_roles: "Equipo",
   store_settings: "Ajustes",
+  shipping_types: "Envíos",
 };
 
 const ACTIONS: Record<string, string> = { INSERT: "Crea", UPDATE: "Cambia", DELETE: "Borra" };

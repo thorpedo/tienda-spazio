@@ -39,6 +39,8 @@ de devoluciones e incidencias con conversación.
    Por último ejecuta también `supabase/migrations/20261211030000_permisos_api.sql` (permisos de la
    API; sin él todas las peticiones a Supabase dan 401).
    Y `supabase/migrations/20261213000000_email_contacto.sql` (datos del titular para el aviso legal).
+   Ejecuta también, en orden, el resto de archivos de `supabase/migrations/`, incluido
+   `20261228000000_tipos_envio.sql` (tipos de envío de *Ajustes → Envíos*).
    (O con la CLI: `npx supabase link` y `npx supabase db push`.)
 3. **Variables de entorno**: copia `.env.example` a `.env.local` y rellena las claves de
    *Project Settings → API Keys* (publishable y secret).

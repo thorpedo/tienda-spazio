@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Flash, type SP } from "@/components/flash";
 import { centsToInput, imageUrl, optionsToText } from "@/lib/format";
+import { loadShippingTypes } from "@/lib/shipping-types";
 import { ProductFields } from "../product-form";
 import { deleteImage, deleteProduct, deleteVariant, makeCover, publishProduct, updateProduct, uploadImages, upsertVariant } from "../actions";
 
@@ -19,13 +20,14 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
   const { id } = await params;
   const sp = await (searchParams as SP);
   const supabase = await createClient();
-  const [{ data: product }, { data: categories }] = await Promise.all([
+  const [{ data: product }, { data: categories }, shippingTypes] = await Promise.all([
     supabase
       .from("products")
       .select("*, product_variants(*), product_images(*)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("categories").select("id, name").order("position"),
+    loadShippingTypes(supabase),
   ]);
   if (!product) notFound();
 
@@ -64,7 +66,7 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
       )}
 
       <form action={updateProduct.bind(null, id)} className="card mb-8 space-y-4">
-        <ProductFields product={product} categories={categories ?? []} />
+        <ProductFields product={product} categories={categories ?? []} shippingTypes={shippingTypes} />
         <button className="btn">Guardar</button>
       </form>
 

@@ -4,7 +4,7 @@ import { ClearCart } from "@/components/cart";
 import type { SP } from "@/components/flash";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { availableMethods, loadPaymentSettings, processTpvResult } from "@/lib/payments";
-import { euros } from "@/lib/format";
+import { OrderTotals } from "@/components/order-totals";
 import { retryPayment } from "../actions";
 
 export const metadata = { title: "Resultado del pago", robots: { index: false } };
@@ -26,18 +26,21 @@ export default async function PaymentResult({ searchParams }: { searchParams: SP
   const db = createAdminClient();
   const { data: attempt } = await db
     .from("payment_attempts")
-    .select("status, method, amount_cents, orders!inner(number, status, payment_status)")
+    .select("status, method, amount_cents, orders!inner(number, status, payment_status, subtotal_cents, shipping_cents)")
     .eq("id", id)
     .maybeSingle();
   if (!attempt) notFound();
-  const order = attempt.orders as unknown as { number: number; status: string; payment_status: string };
+  const order = attempt.orders as unknown as {
+    number: number; status: string; payment_status: string; subtotal_cents: number; shipping_cents: number;
+  };
   const ko = one(sp.ko) === "1";
 
   if (order.payment_status !== "unpaid" && attempt.status === "authorized") {
     return (
       <Box title="¡Pago recibido!">
         <ClearCart />
-        <p className="mb-2 text-sm">Pedido nº <strong>#{order.number}</strong> · {euros(attempt.amount_cents)}</p>
+        <p className="mb-4 text-sm">Pedido nº <strong>#{order.number}</strong></p>
+        <OrderTotals subtotalCents={order.subtotal_cents} shippingCents={order.shipping_cents} totalCents={attempt.amount_cents} />
         <p className="mb-8 text-sm text-stone-600">Gracias por tu compra. Prepararemos tu envío enseguida.</p>
         <Link href="/cuenta" className="text-sm underline">Ver mis pedidos</Link>
       </Box>

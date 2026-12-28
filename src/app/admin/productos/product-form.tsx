@@ -1,13 +1,23 @@
 import { centsToInput } from "@/lib/format";
 import { EnumSelect } from "@/components/select";
+import { rateText } from "@/lib/shipping";
+import type { ShippingType } from "@/lib/shipping-types";
 
 type Product = {
-  name?: string; slug?: string; description?: string | null; status?: string; category_id?: string | null;
+  name?: string; slug?: string; description?: string | null; status?: string; category_id?: string | null; shipping_type_id?: string | null;
   base_price_cents?: number; compare_at_cents?: number | null; tax_rate?: number;
   seo_title?: string | null; seo_description?: string | null;
 };
 
-export function ProductFields({ product = {}, categories }: { product?: Product; categories: { id: string; name: string }[] }) {
+export function ProductFields({
+  product = {},
+  categories,
+  shippingTypes,
+}: {
+  product?: Product;
+  categories: { id: string; name: string }[];
+  shippingTypes: ShippingType[];
+}) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <div className="md:col-span-2">
@@ -47,6 +57,18 @@ export function ProductFields({ product = {}, categories }: { product?: Product;
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
+      </div>
+      <div className="md:col-span-2">
+        <label className="label">Tipo de envío</label>
+        <select className="input" name="shipping_type_id" defaultValue={product.shipping_type_id ?? ""}>
+          {shippingTypes.filter((t) => t.isDefault).map((t) => (
+            <option key="default" value="">Predeterminado: {t.name} ({rateText(t)})</option>
+          ))}
+          {shippingTypes.map((t) => (
+            <option key={t.id} value={t.id}>{t.name} ({rateText(t)})</option>
+          ))}
+        </select>
+        <p className="mt-1 text-xs text-stone-500">Los tipos y sus precios se cambian en Ajustes → Envíos.</p>
       </div>
       <div>
         <label className="label">Título SEO</label>

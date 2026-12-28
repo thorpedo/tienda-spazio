@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useCart } from "@/components/cart";
-import { euros, FREE_SHIPPING_FROM_CENTS, SHIPPING_CENTS } from "@/lib/format";
+import { euros } from "@/lib/format";
+import { orderShipping } from "@/lib/shipping";
 import { placeOrder, type CheckoutState } from "./actions";
+import { quoteCart, type CartQuote } from "./quote";
 
 type Methods = { card: boolean; bizum: boolean; manual: boolean; testMode: boolean };
 
@@ -18,8 +20,30 @@ export function CartView({ email, methods }: { email: string; methods: Methods }
   const offered = (["card", "bizum", "manual"] as const).filter((m) => methods[m]);
   const { lines, setQty } = useCart();
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrder, {});
-  const subtotal = lines.reduce((s, l) => s + l.priceCents * l.quantity, 0);
-  const shipping = subtotal >= FREE_SHIPPING_FROM_CENTS ? 0 : SHIPPING_CENTS;
+
+  // Precios y envío vigentes; se vuelven a pedir si cambian los artículos o si el checkout devuelve un error
+  const ids = lines.map((l) => l.variantId).sort().join(",");
+  const [quote, setQuote] = useState<CartQuote | null>(null);
+  const [quoteFailed, setQuoteFailed] = useState(false);
+  useEffect(() => {
+    if (!ids) return;
+    let stale = false;
+    quoteCart(ids.split(","))
+      .catch(() => null)
+      .then((q) => {
+        if (stale) return;
+        setQuote(q);
+        setQuoteFailed(!q);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [ids, state]);
+
+  const price = (l: { variantId: string; priceCents: number }) => quote?.[l.variantId]?.priceCents ?? l.priceCents;
+  const subtotal = lines.reduce((s, l) => s + price(l) * l.quantity, 0);
+  const { cents: shipping, applied } = orderShipping(lines.flatMap((l) => quote?.[l.variantId]?.rate ?? []), subtotal);
+  const total = subtotal + shipping;
 
   if (!lines.length) {
     return (
@@ -49,21 +73,24 @@ export function CartView({ email, methods }: { email: string; methods: Methods }
                   <button className="ml-4 text-xs text-stone-500 underline" onClick={() => setQty(l.variantId, 0)}>Quitar</button>
                 </div>
               </div>
-              <p className="shrink-0 text-sm">{euros(l.priceCents * l.quantity)}</p>
+              <p className="shrink-0 text-sm">{euros(price(l) * l.quantity)}</p>
             </li>
           ))}
         </ul>
         <dl className="mt-4 grid grid-cols-2 gap-1 text-sm">
           <dt className="text-stone-500">Subtotal</dt><dd className="text-right">{euros(subtotal)}</dd>
-          <dt className="text-stone-500">Envío</dt><dd className="text-right">{shipping ? euros(shipping) : "Gratis"}</dd>
-          <dt className="font-medium">Total (IVA incl.)</dt><dd className="text-right font-medium">{euros(subtotal + shipping)}</dd>
+          <dt className="text-stone-500">{!applied ? "Envío" : /env[ií]o/i.test(applied.name) ? applied.name : `Envío (${applied.name})`}</dt>
+          <dd className="text-right">{!quote ? (quoteFailed ? "No disponible" : "Calculando…") : shipping ? euros(shipping) : "Gratis"}</dd>
+          <dt className="font-medium">Total (IVA incl.)</dt><dd className="text-right font-medium">{quote ? euros(total) : "…"}</dd>
         </dl>
-        {shipping > 0 && <p className="mt-2 text-xs text-stone-500">Envío gratis a partir de {euros(FREE_SHIPPING_FROM_CENTS)}.</p>}
+        {applied && applied.freeFromCents !== null && <p className="mt-2 text-xs text-stone-500">Envío gratis a partir de {euros(applied.freeFromCents)}.</p>}
+        {quoteFailed && <p className="mt-2 text-sm text-red-700">No se han podido calcular los gastos de envío. Recarga la página.</p>}
       </section>
 
       <form action={action} className="space-y-3 md:col-span-2">
         <h2 className="h2">Datos de envío</h2>
         <input type="hidden" name="cart" value={JSON.stringify(lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })))} />
+        <input type="hidden" name="expected_total" value={quote ? total : ""} />
         <input className="input" name="email" maxLength={254} type="email" placeholder="Email" defaultValue={email} required />
         <input className="input" name="name" maxLength={120} placeholder="Nombre y apellidos" required />
         <input className="input" name="line1" maxLength={200} placeholder="Dirección" required />
@@ -98,7 +125,7 @@ export function CartView({ email, methods }: { email: string; methods: Methods }
             información sobre el derecho de desistimiento.
           </span>
         </label>
-        <button className="btn w-full py-3" disabled={pending}>{pending ? "Enviando…" : "Pedido con obligación de pago"}</button>
+        <button className="btn w-full py-3" disabled={pending || !quote}>{pending ? "Enviando…" : "Pedido con obligación de pago"}</button>
         {!email && <p className="text-xs text-stone-500"><Link href="/login?next=/carrito" className="underline">Entra o crea una cuenta</Link> para seguir tus pedidos y pedir devoluciones.</p>}
       </form>
     </div>
