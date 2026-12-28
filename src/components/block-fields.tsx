@@ -32,7 +32,7 @@ export function BlockFields({ block, titleRequired, maxBody }: { block?: Content
           <label className="block">
             <span className="label">{block?.imagePath ? "Cambiar la foto" : "Foto (opcional)"}</span>
             <PhotoInput name="image" />
-            <span className="mt-1 block text-xs text-stone-500">PNG, JPG o WEBP, máximo 4 MB.</span>
+            <span className="mt-1 block text-xs text-stone-500">PNG, JPG o WEBP. Se convierte a WebP y se reduce sola al subirla.</span>
           </label>
           {block?.imagePath && (
             <label className="flex items-center gap-2 text-sm">
